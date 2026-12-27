@@ -8,6 +8,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.BooleanSupplier;
 
 import no.tryggusb.core.platform.UsbVolume;
 import no.tryggusb.core.platform.UsbWatcher;
@@ -26,16 +27,23 @@ final class PollingUsbWatcher implements UsbWatcher {
 
     private final UsbScanner scanner;
     private final Runnable threadSetup;
+    private final BooleanSupplier screenUnlocked;
     private final long intervalMillis;
     private final Map<String, UsbVolume> attached = new HashMap<>();
     private final Map<String, Integer> misses = new HashMap<>();
     private final ReentrantLock scanLock = new ReentrantLock();
     private ScheduledExecutorService executor;
     private Listener listener;
+    private volatile boolean reannounce;
 
-    PollingUsbWatcher(UsbScanner scanner, Runnable threadSetup, long intervalMillis) {
+    /**
+     * @param screenUnlocked nye einingar blir ikkje melde før denne svarar ja. Då blir ei stolen maskin med låst
+     *                       skjerm ikkje lurt til å henta fram nøkkelen berre ved at pinnen blir sett i
+     */
+    PollingUsbWatcher(UsbScanner scanner, Runnable threadSetup, BooleanSupplier screenUnlocked, long intervalMillis) {
         this.scanner = scanner;
         this.threadSetup = threadSetup;
+        this.screenUnlocked = screenUnlocked;
         this.intervalMillis = intervalMillis;
     }
 
@@ -61,9 +69,20 @@ final class PollingUsbWatcher implements UsbWatcher {
         return scanLock;
     }
 
+    /** Meld alle tilkopla einingar som fråkopla og så tilkopla på nytt ved neste oppslag. */
+    void reannounce() {
+        reannounce = true;
+    }
+
     void poll() {
         scanLock.lock();
         try {
+            if (reannounce) {
+                reannounce = false;
+                for (UsbVolume volume : Map.copyOf(attached).values()) {
+                    detach(volume);
+                }
+            }
             Map<String, UsbVolume> now = scanner.scan();
             for (UsbVolume old : Map.copyOf(attached).values()) {
                 UsbVolume current = now.get(old.id());
@@ -78,6 +97,9 @@ final class PollingUsbWatcher implements UsbWatcher {
                         detach(old);
                     }
                 }
+            }
+            if (attached.keySet().containsAll(now.keySet()) || !screenUnlocked.getAsBoolean()) {
+                return;
             }
             for (UsbVolume volume : now.values()) {
                 if (attached.putIfAbsent(volume.id(), volume) == null) {

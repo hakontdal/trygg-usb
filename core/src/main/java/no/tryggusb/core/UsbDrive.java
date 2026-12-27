@@ -185,7 +185,7 @@ final class UsbDrive {
 		}
 		if (content.gen() < entry.gen()) {
 			if (!acceptOlder) {
-				throw new TryggUsbException(Code.OLDER, "Tilgangsfila er eldre enn sist. Nokon kan ha lagt tilbake ein gammal kopi. Eininga kan opnast berre for lesing.");
+				throw new TryggUsbException(Code.OLDER, "Tilgangsfila er eldre enn sist. Nokon kan ha lagt tilbake ein gammal kopi. Eininga kan opnast berre for lesing. Er du trygg på at eininga er rett, kan du godkjenna maskina på nytt med gjenopprettingsorda.");
 			}
 			return true;
 		}
@@ -193,7 +193,9 @@ final class UsbDrive {
 			if (content.gen() == entry.gen()) {
 				throw new TryggUsbException(Code.DAMAGED, "Tilgangsfila er endra på ein måte som ikkje skal kunna skje. Eininga blir ikkje opna.");
 			}
-			if (!acceptKeyChange) {
+			// eit byte denne maskina sjølv heldt på med då straumen gjekk, treng ikkje spørsmål
+			boolean ownChange = entry.pendingKeyId() != null && MessageDigest.isEqual(content.current().keyId(), entry.pendingKeyId());
+			if (!acceptKeyChange && !ownChange) {
 				var change = new TryggUsbException.KeyChange(content.machineInfos(entry.kid()), AccessContent.keyWords(content.current().keyId()));
 				throw new TryggUsbException(Code.KEY_CHANGED, "Hovudnøkkelen på denne eininga er bytt. Har du fjerna ei maskin eller laga ny gjenopprettingsnøkkel?", null, change);
 			}
@@ -324,7 +326,7 @@ final class UsbDrive {
 					Recipient.recovery(randomKid('r'), recovery.publicKey()));
 			var content = new AccessContent(1, stickId, 1, vault, null, List.of(), recipients);
 			// hugselista først: utan henne ville maskina ikkje kjenna att si eiga eining
-			local.save(new LocalStore.Entry(stickId, kid, keyRef, 1, vault.keyId()));
+			local.save(new LocalStore.Entry(stickId, kid, keyRef, 1, vault.keyId(), null));
 			Files.createDirectory(folder);
 			VaultFiles.create(folder.resolve(vault.dir()), masterkey);
 			writeAccess(content);
@@ -400,7 +402,7 @@ final class UsbDrive {
 			keyRef = key.keyRef();
 			// same maskin med tapt eller gammal nøkkel blir bytt ut, ikkje lagd til to gonger
 			var added = content.withRecipient(Recipient.machine(kid, machineName, platform, P256.validated(key.publicKey())), old == null ? null : old.kid());
-			save(added, new LocalStore.Entry(content.stickId().clone(), kid, keyRef, 0, new byte[0]));
+			save(added, new LocalStore.Entry(content.stickId().clone(), kid, keyRef, 0, new byte[0], null));
 			done = true;
 			return added.machineInfos(kid);
 		} catch (InvalidKeyException e) {
@@ -503,6 +505,7 @@ final class UsbDrive {
 		VaultFiles.copyAndVerify(folder.resolve(from.dir()), from.masterkey(), folder.resolve(to.dir()), to.masterkey(), progress);
 		var trash = new ArrayList<>(started.trash());
 		trash.add(from.dir());
+		local.save(localEntry(started).changingTo(to.keyId().clone()));
 		var switched = started.with(to, null, trash, started.recipients());
 		save(switched, localEntry(started));
 		return emptyTrash(switched);

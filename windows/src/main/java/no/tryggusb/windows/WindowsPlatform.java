@@ -72,7 +72,8 @@ public final class WindowsPlatform implements Platform {
     private synchronized PollingUsbWatcher watcher() {
         if (watcher == null) {
             Volumes v = volumes();
-            watcher = new PollingUsbWatcher(new UsbScanner.Windows(v), v::suppressMediaDialogs, POLL_MILLIS);
+            watcher = new PollingUsbWatcher(new UsbScanner.Windows(v), v::suppressMediaDialogs,
+                    new ScreenLock()::isUnlocked, POLL_MILLIS);
         }
         return watcher;
     }

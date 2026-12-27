@@ -58,6 +58,8 @@ class AppTest {
 			window[0].setSize(600, 640);
 			window[0].setVisible(true);
 		});
+		SwingUtilities.invokeAndWait(() -> window[0].setWarnings(List.of("WinFsp manglar.")));
+		assertTrue(find(window[0], JTextArea.class).stream().anyMatch(t -> t.getText().equals("WinFsp manglar.")));
 		snapshot(window[0], "hovud");
 		click(window[0], "Ta i bruk TryggUSB …");
 		click(dialog(d -> has(d, "Hald fram")), "Hald fram");

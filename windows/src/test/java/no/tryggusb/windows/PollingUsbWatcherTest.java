@@ -34,6 +34,8 @@ class PollingUsbWatcherTest {
         }
     };
 
+    private volatile boolean unlocked = true;
+
     private void plug(UsbVolume volume) {
         connected.put(volume.id(), volume);
     }
@@ -47,7 +49,7 @@ class PollingUsbWatcherTest {
 
     private PollingUsbWatcher manual() throws Exception {
         // Første oppslag kjem frå start(). Deretter styrer testen sjølv.
-        PollingUsbWatcher watcher = new PollingUsbWatcher(() -> Map.copyOf(connected), () -> { }, 1_000_000);
+        PollingUsbWatcher watcher = new PollingUsbWatcher(() -> Map.copyOf(connected), () -> { }, () -> unlocked, 1_000_000);
         plug(new UsbVolume("first", Path.of("X"), ""));
         watcher.start(listener);
         assertEquals("+firstX", events.poll(5, TimeUnit.SECONDS));
@@ -95,6 +97,37 @@ class PollingUsbWatcherTest {
             plug(new UsbVolume("guid-1", Path.of("G"), "Pinne"));
             watcher.poll();
             assertEquals(List.of("+guid-1E", "+guid-1G", "-guid-1E"), drain());
+        }
+    }
+
+    @Test
+    void waitsUntilScreenIsUnlocked() throws Exception {
+        try (PollingUsbWatcher watcher = manual()) {
+            unlocked = false;
+            plug(E);
+            watcher.poll();
+            assertEquals(List.of(), drain());
+            unlocked = true;
+            watcher.poll();
+            assertEquals(List.of("+guid-1E"), drain());
+            unlocked = false;
+            connected.remove("guid-1");
+            watcher.poll();
+            watcher.poll();
+            assertEquals(List.of("-guid-1E"), drain());
+        }
+    }
+
+    @Test
+    void drivesAreReportedAgainAfterSleep() throws Exception {
+        try (PollingUsbWatcher watcher = manual()) {
+            unlocked = false;
+            watcher.reannounce();
+            watcher.poll();
+            assertEquals(List.of("-firstX"), drain());
+            unlocked = true;
+            watcher.poll();
+            assertEquals(List.of("+firstX"), drain());
         }
     }
 }

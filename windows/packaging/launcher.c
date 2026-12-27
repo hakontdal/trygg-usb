@@ -55,7 +55,7 @@ static int run(void) {
     SetEnvironmentVariableW(L"CLASSPATH", NULL);
 
     if (_snwprintf(command, LIMIT,
-            L"\"%ls\" -Xmx512m --enable-native-access=ALL-UNNAMED \"-Dtryggusb.launcher=%ls\" -cp \"%ls\\app\\*\" %ls %ls",
+            L"\"%ls\" -Xmx512m -Djava.util.logging.config.class=no.tryggusb.windows.LogSetup --enable-native-access=ALL-UNNAMED \"-Dtryggusb.launcher=%ls\" -cp \"%ls\\app\\*\" %ls %ls",
             java, exe, home, MAIN_CLASS, arguments()) < 0)
         return fail(L"Kommandolinja er for lang.");
 

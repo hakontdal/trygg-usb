@@ -389,7 +389,8 @@ public final class TryggUsb implements AutoCloseable {
 				set(State.MOUNTED, null);
 			} catch (MountException e) {
 				closeSession();
-				var problem = new TryggUsbException(Code.MOUNT_FAILED, "Klarte ikkje å visa innhaldet som ein disk.", e);
+				LOG.log(System.Logger.Level.WARNING, "Monteringa feila", e);
+				var problem = new TryggUsbException(Code.MOUNT_FAILED, "Klarte ikkje å visa innhaldet som ein disk. " + e.getMessage(), e);
 				set(State.ERROR, problem);
 				throw problem;
 			} catch (TryggUsbException e) {

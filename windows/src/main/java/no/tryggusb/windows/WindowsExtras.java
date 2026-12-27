@@ -25,9 +25,10 @@ final class WindowsExtras implements PlatformExtras {
         this.watcher = watcher;
     }
 
+    /** Etter dvale blir einingane melde på nytt. Då opnar dei seg att når brukaren har låst opp skjermen. */
     @Override
     public void onSuspend(Runnable lockAll) {
-        SuspendListener.register(lockAll);
+        SuspendListener.register(lockAll, watcher::reannounce);
     }
 
     /** Eksterne SSD-ar melder seg som faste diskar. Dei må løysast ut med ikonet i Windows. */

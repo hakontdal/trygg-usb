@@ -10,7 +10,9 @@ import java.awt.desktop.AppReopenedListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.ServiceLoader;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -112,5 +114,19 @@ public final class Main {
 			window[0].showWindow();
 		}
 		core.start(window[0]);
+		Ui.background(() -> missing(platform), window[0]::setWarnings, e -> {
+		});
+	}
+
+	/** Kan ta tid, fordi brikka og monteringa blir spurde. */
+	static List<String> missing(Platform platform) {
+		var reasons = new ArrayList<String>();
+		if (!platform.machineKeys().isAvailable()) {
+			reasons.add(platform.machineKeys().unavailableReason());
+		}
+		if (!platform.mounter().isAvailable()) {
+			reasons.add(platform.mounter().unavailableReason());
+		}
+		return reasons;
 	}
 }

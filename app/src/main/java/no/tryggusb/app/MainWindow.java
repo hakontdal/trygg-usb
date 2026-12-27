@@ -27,6 +27,7 @@ final class MainWindow extends JFrame implements TryggUsb.Listener {
 	private final Map<String, DriveStatus> drives = new LinkedHashMap<>();
 	private final Map<String, long[]> progress = new HashMap<>();
 	private final Map<String, JProgressBar> bars = new HashMap<>();
+	private List<String> warnings = List.of();
 
 	MainWindow(Backend backend, Optional<PlatformExtras> extras, Runnable onChange) {
 		super("TryggUSB");
@@ -108,6 +109,15 @@ final class MainWindow extends JFrame implements TryggUsb.Listener {
 
 	// ---- vising ----
 
+	/** Det som må ordnast før TryggUSB kan verka på denne maskina. Skal kallast på vindaugstråden. */
+	void setWarnings(List<String> warnings) {
+		this.warnings = List.copyOf(warnings);
+		rebuild();
+		if (!warnings.isEmpty()) {
+			showWindow();
+		}
+	}
+
 	List<DriveStatus> drives() {
 		return List.copyOf(drives.values());
 	}
@@ -124,6 +134,13 @@ final class MainWindow extends JFrame implements TryggUsb.Listener {
 	private void rebuild() {
 		cards.removeAll();
 		bars.clear();
+		if (!warnings.isEmpty()) {
+			var parts = new ArrayList<Component>();
+			parts.add(Ui.bold("Noko manglar på denne maskina", 2));
+			warnings.forEach(w -> parts.add(Ui.text(w, 40)));
+			cards.add(framed(Ui.column(parts.toArray(Component[]::new)), new Color(0xD9822B)));
+			cards.add(Box.createVerticalStrut(Ui.GAP));
+		}
 		if (drives.isEmpty()) {
 			var empty = Ui.column(Ui.bold("Kopla til ei USB-eining", 4), //
 					Ui.text("Godkjende einingar blir opna av seg sjølve. Nye einingar kan du ta i bruk her.", 40));
@@ -159,9 +176,13 @@ final class MainWindow extends JFrame implements TryggUsb.Listener {
 		}
 		var card = Ui.column(parts.toArray(Component[]::new));
 		Color line = UIManager.getColor("Separator.foreground");
-		card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(line == null ? Color.GRAY : line, 1, true), //
+		return framed(card, line == null ? Color.GRAY : line);
+	}
+
+	private static JComponent framed(JComponent content, Color line) {
+		content.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(line, 1, true), //
 				BorderFactory.createEmptyBorder(14, 14, 2, 14)));
-		return card;
+		return content;
 	}
 
 	private static void update(JProgressBar bar, long done, long total) {

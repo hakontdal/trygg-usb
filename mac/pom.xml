@@ -10,6 +10,17 @@
 	<artifactId>tryggusb-mac</artifactId>
 	<name>TryggUSB Mac</name>
 
+	<!-- Same versjonar som cryptofs brukar, så appen ikkje får to utgåver av same bibliotek. -->
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>com.google.guava</groupId>
+				<artifactId>guava</artifactId>
+				<version>33.7.2-jre</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<dependencies>
 		<dependency>
 			<groupId>no.tryggusb</groupId>
@@ -35,7 +46,7 @@
 		<dependency>
 			<groupId>com.google.code.gson</groupId>
 			<artifactId>gson</artifactId>
-			<version>2.13.2</version>
+			<version>2.14.0</version>
 		</dependency>
 		<dependency>
 			<groupId>org.junit.jupiter</groupId>

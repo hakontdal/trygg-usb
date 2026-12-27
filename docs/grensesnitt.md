@@ -1,6 +1,6 @@
 # TryggUSB – grensesnitt mellom kjerne og plattform
 
-Versjon 4, 2026-12-27. Filformat og nøkkelreglar står i `nokkeldesign.md`, og den fila gjeld ved motstrid. Endringar står i loggen nedst. **Kjelda som gjeld er Java-filene i `core/src/main/java/no/tryggusb/core/platform/`** når dei finst.
+Versjon 5, 2026-12-27. Filformat og nøkkelreglar står i `nokkeldesign.md`, og den fila gjeld ved motstrid. Endringar står i loggen nedst. **Kjelda som gjeld er Java-filene i `core/src/main/java/no/tryggusb/core/platform/`** når dei finst.
 
 ## Bygg
 
@@ -241,8 +241,17 @@ Base64 er vanleg base64 med utfylling.
 
 Feilkodar: `unavailable`, `bad_request`, `key_lost`, `denied`, `internal`.
 
+## Køyra og testa
+
+- Kjernen er ferdig kompilert og testa. Bygg: `mvn -pl core test` med `JAVA_HOME` sett til JDK 25.
+- Kommandolinje: `no.tryggusb.core.Cli`. Køyr utan argument for hjelp. `sjolvtest` prøver brikka og ryddar opp etter seg.
+- `Cli.findPlatform()` finn rett `Platform` med `ServiceLoader`. Vindauget kan bruka same metoden.
+- Til testar: `tryggusb-core` med `<type>test-jar</type>` og `<scope>test</scope>` har `no.tryggusb.core.testing.FakePlatform` og `SoftwareKeys`. Dei må aldri inn i programmet.
+- `Bip39.wordList()` gir ordlista for autofullføring.
+
 ## Endringslogg
 
+- v5: Kjernen med `TryggUsb` og `Cli` er på plass.
 - v4: `TryggUsb` er den felles klassen for vindauget. Protokoll B er stroken. `PlatformExtras` og modulen `app/` er med. `Platform.id()` på Mac er `macos`.
 - v3: Tilpassa `nokkeldesign.md`. **Éin maskinnøkkel per USB-eining**: `create`, `load` og `delete` i staden for `loadOrCreate`. Oppretting og ny gjenoppretting skjer i to steg med kontroll av fire ord.
 - v2: Nøkkelhjelpar, `serve`-protokoll og WebDAV i kjernen. `isSupported()` i `Platform`.

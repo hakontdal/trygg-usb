@@ -60,8 +60,13 @@ class WindowsApiTest {
     }
 
     @Test
+    void screenIsUnlockedDuringTests() {
+        assertTrue(new ScreenLock().isUnlocked());
+    }
+
+    @Test
     void suspendRegistrationIsAccepted() {
-        SuspendListener.register(() -> { });
+        SuspendListener.register(() -> { }, () -> { });
     }
 
     @Test

@@ -78,7 +78,7 @@ public final class Diagnose {
         step("Maskinnøkkel i TPM", Diagnose::checkTpm);
         step("USB-lagring", () -> checkUsb(volumes));
         step("Varsel før dvale", () -> {
-            SuspendListener.register(() -> { });
+            SuspendListener.register(() -> { }, () -> { });
             return "Windows godtok registreringa";
         });
         step("WinFsp-disk", () -> checkMount(volumes));

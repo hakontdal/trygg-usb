@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
@@ -19,10 +20,16 @@ final class LocalStore {
 
 	private static final int MAX_SIZE = 64 * 1024;
 
-	record Entry(byte[] stickId, String kid, String keyRef, long gen, byte[] keyId) {
+	/** @param pendingKeyId nøkkelen denne maskina sjølv er i ferd med å byta til, elles null */
+	record Entry(byte[] stickId, String kid, String keyRef, long gen, byte[] keyId, byte[] pendingKeyId) {
 
+		/** Hugsar kva som sist var på eininga. Eit påbyrja nøkkelbyte er ferdig når nøkkelen er teken i bruk. */
 		Entry seen(long newGen, byte[] newKeyId) {
-			return new Entry(stickId, kid, keyRef, newGen, newKeyId);
+			return new Entry(stickId, kid, keyRef, newGen, newKeyId, Arrays.equals(newKeyId, pendingKeyId) ? null : pendingKeyId);
+		}
+
+		Entry changingTo(byte[] nextKeyId) {
+			return new Entry(stickId, kid, keyRef, gen, keyId, nextKeyId);
 		}
 	}
 

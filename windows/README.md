@@ -41,17 +41,14 @@ x86_64-w64-mingw32-gcc -shared -O2 -Wall -o ncrypt_fake.dll ncrypt_fake.c -lbcry
 java -Dtryggusb.test.ncrypt=C:\sti\ncrypt_fake.dll ...
 ```
 
-`ci/windows.yml` er ein GitHub Actions-jobb for ekte Windows. Kopier han til `.github/workflows/` når repositoryet er klart.
-
 Gir lokal disk trøbbel, kan du prøva nettverksdisk med `-Dtryggusb.mount=network`.
 
 ## Kva som er prøvd
 
-| Del | Wine | Ekte Windows |
-|---|---|---|
-| Kall til `ncrypt.dll`, format og nøkkelavleiing | Ja, mot etterlikna TPM | Nei |
-| Ekte TPM | Finst ikkje i Wine | Nei |
-| Disklista, volum-ID, register, filversjon, dvalevarsel | Ja, kalla blir godtekne | Nei |
-| Å kjenna att USB-lagring | Berre logikken | Nei |
-| WinFsp-montering | Finst ikkje i Wine | Nei |
-| Utløysing av minnepinne | Nei | Nei |
+| Del | Wine | Windows Server 2025 (GitHub) | Eiga testmaskin |
+|---|---|---|---|
+| Kall til `ncrypt.dll`, format og nøkkelavleiing | Ja, mot etterlikna TPM | Ja, mot etterlikna TPM | Nei |
+| Ekte TPM | Finst ikkje | Finst ikkje | Nei |
+| Disklista, volum-ID, register, filversjon, dvalevarsel | Ja, kalla blir godtekne | Ja, kalla blir godtekne | Nei |
+| Å kjenna att og løysa ut ekte USB-lagring | Berre logikken | Berre logikken | Nei |
+| WinFsp-montering | Finst ikkje | Sjå siste køyring i GitHub Actions | Nei |

@@ -26,6 +26,7 @@ import no.tryggusb.core.DriveStatus;
 import no.tryggusb.core.PreparedRecovery;
 import no.tryggusb.core.TryggUsb;
 import no.tryggusb.core.platform.MachineKeyProvider;
+import no.tryggusb.core.platform.MountException;
 import no.tryggusb.core.platform.MountRequest;
 import no.tryggusb.core.platform.MountedVolume;
 import no.tryggusb.core.platform.Platform;
@@ -35,8 +36,8 @@ import no.tryggusb.core.platform.VolumeMounter;
 
 /**
  * Heile vegen på Windows: ny eining, filer inn, dra ut, set inn att, ny maskin med gjenopprettingsord.
- * Nøkkeldelen er den ekte koden. «USB-eininga» er ei vanleg mappe, og monteringa er bytt ut med rota i
- * det opne filsystemet, så testen treng verken pinne eller WinFsp.
+ * Nøkkeldelen er den ekte koden. «USB-eininga» er ei vanleg mappe. Er WinFsp installert, går filene gjennom
+ * den ekte disken.
  */
 @EnabledOnOs(OS.WINDOWS)
 class EndToEndTest {
@@ -48,7 +49,7 @@ class EndToEndTest {
 
     private final class TestPlatform implements Platform {
         private final Map<String, UsbVolume> plugged = new ConcurrentHashMap<>();
-        private final PollingUsbWatcher watcher = new PollingUsbWatcher(() -> Map.copyOf(plugged), () -> { }, 50);
+        private final PollingUsbWatcher watcher = new PollingUsbWatcher(() -> Map.copyOf(plugged), () -> { }, () -> true, 50);
         private final MachineKeyProvider keys;
         private final Path state;
         private volatile Path mounted;
@@ -90,8 +91,11 @@ class EndToEndTest {
             return watcher;
         }
 
+        /** Ekte WinFsp når det er installert, elles blir rota i det opne filsystemet brukt direkte. */
         @Override
         public VolumeMounter mounter() {
+            WinFspMounter real = new WinFspMounter(new Volumes()::driveMask);
+            boolean winFsp = real.isAvailable();
             return new VolumeMounter() {
                 @Override
                 public boolean isAvailable() {
@@ -104,26 +108,36 @@ class EndToEndTest {
                 }
 
                 @Override
-                public MountedVolume mount(MountRequest request) {
-                    mounted = request.root();
+                public MountedVolume mount(MountRequest request) throws MountException {
+                    MountedVolume disk = winFsp ? real.mount(request) : null;
+                    mounted = winFsp ? disk.mountPoint() : request.root();
                     return new MountedVolume() {
                         @Override
                         public Path mountPoint() {
-                            return Path.of("T:\\");
+                            return winFsp ? disk.mountPoint() : Path.of("T:\\");
                         }
 
                         @Override
-                        public void unmount() {
+                        public void unmount() throws MountException {
+                            if (winFsp) {
+                                disk.unmount();
+                            }
                             mounted = null;
                         }
 
                         @Override
-                        public void unmountForced() {
+                        public void unmountForced() throws MountException {
+                            if (winFsp) {
+                                disk.unmountForced();
+                            }
                             mounted = null;
                         }
 
                         @Override
                         public void close() {
+                            if (winFsp) {
+                                disk.close();
+                            }
                             mounted = null;
                         }
                     };

@@ -13,22 +13,25 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
-/** Seier frå rett før maskina går i dvale. Bruker PowerRegisterSuspendResumeNotification, som ikkje treng vindauge. */
+/** Seier frå rett før maskina går i dvale, og når ho vaknar. Bruker PowerRegisterSuspendResumeNotification, som ikkje treng vindauge. */
 final class SuspendListener {
 
     private static final Logger LOG = System.getLogger(SuspendListener.class.getName());
     private static final int DEVICE_NOTIFY_CALLBACK = 2;
     private static final int PBT_APMSUSPEND = 4;
+    private static final int PBT_APMRESUMEAUTOMATIC = 18;
 
-    private final Runnable action;
+    private final Runnable beforeSleep;
+    private final Runnable afterSleep;
 
-    private SuspendListener(Runnable action) {
-        this.action = action;
+    private SuspendListener(Runnable beforeSleep, Runnable afterSleep) {
+        this.beforeSleep = beforeSleep;
+        this.afterSleep = afterSleep;
     }
 
     /** Registreringa varer så lenge programmet køyrer. */
-    static void register(Runnable action) {
-        SuspendListener self = new SuspendListener(action);
+    static void register(Runnable beforeSleep, Runnable afterSleep) {
+        SuspendListener self = new SuspendListener(beforeSleep, afterSleep);
         Arena arena = Arena.global();
         try {
             MethodHandle callback = MethodHandles.lookup().bind(self, "onPowerEvent",
@@ -52,12 +55,14 @@ final class SuspendListener {
     /** Kalla av Windows på ein eigen tråd. Eit unntak ut herifrå ville ha stoppa heile programmet. */
     @SuppressWarnings("unused")
     private int onPowerEvent(MemorySegment context, int type, MemorySegment setting) {
-        if (type == PBT_APMSUSPEND) {
-            try {
-                action.run();
-            } catch (Throwable t) {
-                LOG.log(Level.ERROR, "Låsing før dvale feila", t);
+        try {
+            if (type == PBT_APMSUSPEND) {
+                beforeSleep.run();
+            } else if (type == PBT_APMRESUMEAUTOMATIC) {
+                afterSleep.run();
             }
+        } catch (Throwable t) {
+            LOG.log(Level.ERROR, "Handsaminga av dvale feila", t);
         }
         return 0;
     }

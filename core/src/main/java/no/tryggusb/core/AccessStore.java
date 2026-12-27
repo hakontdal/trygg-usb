@@ -85,6 +85,9 @@ final class AccessStore {
 		verify(temp, data);
 		moveInto(temp, target);
 		step.run();
+		try (var channel = FileChannel.open(target, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
+			channel.force(true); // Windows kan ikkje tvinga mapper til disk, men dette tek med namnebytet på fila
+		}
 		syncDirectory(dir);
 		verify(target, data);
 	}

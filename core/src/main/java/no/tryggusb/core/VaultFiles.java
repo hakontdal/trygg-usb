@@ -59,12 +59,7 @@ final class VaultFiles {
 			if (!KEY_ID.equals(id)) {
 				throw new MasterkeyLoadingFailedException("Uventa nøkkel-ID");
 			}
-			var copy = masterkey.clone();
-			try {
-				return new Masterkey(copy);
-			} finally {
-				Arrays.fill(copy, (byte) 0);
-			}
+			return toMasterkey(masterkey);
 		};
 		return CryptoFileSystemProperties.cryptoFileSystemProperties() //
 				.withKeyLoader(loader) //
@@ -75,13 +70,16 @@ final class VaultFiles {
 				.build();
 	}
 
+	/** Masterkey tek sin eigen kopi og overskriv han når filsystemet blir lukka. */
+	private static Masterkey toMasterkey(byte[] raw) {
+		return new Masterkey(raw);
+	}
+
 	/** Lagar ein tom kvelv i ei ny mappe. */
 	static void create(Path vault, byte[] masterkey) throws IOException {
 		Files.createDirectory(vault);
 		CryptoFileSystemProvider.initialize(vault, properties(masterkey, false, e -> {}), KEY_ID);
-		try (var channel = FileChannel.open(vault.resolve(CONFIG), StandardOpenOption.WRITE)) {
-			channel.force(true);
-		}
+		syncTree(vault);
 	}
 
 	static CryptoFileSystem open(Path vault, byte[] masterkey, boolean readOnly) throws IOException, TryggUsbException {
@@ -97,7 +95,7 @@ final class VaultFiles {
 			}
 			var token = Files.readString(vault.resolve(CONFIG), StandardCharsets.US_ASCII);
 			// signaturen blir kontrollert her, før vi stolar på chiffervalet
-			var config = VaultConfig.load(token, id -> new Masterkey(masterkey.clone()), FORMAT);
+			var config = VaultConfig.load(token, id -> toMasterkey(masterkey), FORMAT);
 			if (config.getCipherCombo() != CryptorProvider.Scheme.SIV_GCM) {
 				throw new TryggUsbException(Code.DAMAGED, "Kvelven brukar eit krypteringsval som TryggUSB ikkje godtek.");
 			}
@@ -164,6 +162,7 @@ final class VaultFiles {
 			if (damaged.get() > 0) {
 				throw new TryggUsbException(Code.DAMAGED, "Nokre filer på eininga er øydelagde og let seg ikkje lesa. Nøkkelen er ikkje bytt.");
 			}
+			syncTree(toVault);
 			try (var to = open(toVault, toKey, true)) {
 				verifyTree(to.getPath("/"), items, () -> progress.update(++done[0], total));
 			}
@@ -266,11 +265,37 @@ final class VaultFiles {
 					out.write(buffer);
 				}
 			}
-			out.force(true);
 		} finally {
 			Arrays.fill(buffer.array(), (byte) 0);
 		}
 		return digest.digest();
+	}
+
+	/**
+	 * Tvingar heile kvelven ut til eininga. Må skje før tilgangsfila peikar på han og den gamle blir sletta.
+	 * Tek med dei små filene som cryptofs lagar sjølv, ikkje berre filene våre.
+	 */
+	private static void syncTree(Path vault) throws IOException {
+		Files.walkFileTree(vault, new SimpleFileVisitor<>() {
+			@Override
+			public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+				if (attrs.isRegularFile()) {
+					try (var channel = FileChannel.open(file, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
+						channel.force(true);
+					}
+				}
+				return FileVisitResult.CONTINUE;
+			}
+
+			@Override
+			public FileVisitResult postVisitDirectory(Path dir, IOException e) throws IOException {
+				if (e != null) {
+					throw e;
+				}
+				AccessStore.syncDirectory(dir);
+				return FileVisitResult.CONTINUE;
+			}
+		});
 	}
 
 	private static FileChannel openSource(Path from) throws IOException {

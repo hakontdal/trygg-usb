@@ -31,9 +31,11 @@ export JAVA_HOME
 print "1/5 Byggjer Java-delen"
 rm -rf "$ut"
 mkdir -p "$ut/lib"
-mvn -q -B -pl core,mac,app -am clean package dependency:copy-dependencies \
-	-DincludeScope=runtime -DoutputDirectory="$ut/lib" ${=MAVEN_ARGS_EXTRA:-}
+mvn -q -B -pl core,mac,app -am clean package dependency:copy-dependencies -DskipTests \
+	-DincludeScope=runtime -DoutputDirectory="$ut/lib"
 cp mac/target/tryggusb-mac-*.jar app/target/tryggusb-app-*.jar "$ut/lib/"
+doble="$(ls "$ut/lib" | sed -E 's/-[0-9][^/]*\.jar$//' | sort | uniq -d)"
+[[ -z "$doble" ]] || feil "To versjonar av same bibliotek: $doble"
 hovudjar="$(basename "$ut"/lib/tryggusb-app-*.jar)"
 
 print "2/5 Byggjer nøkkelhjelparen"
