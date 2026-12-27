@@ -232,11 +232,11 @@ Den gamle vaulten er urørt til steg 7. Eit avbrot kan difor ikkje øydeleggja d
 
 Ved neste bruk ser dei andre maskinene ein ny `keyId`. Ein som er fjerna, kjenner dei offentlege nøklane og kan laga ei falsk fil med nettopp dette kjenneteiknet. Programmet MÅ difor spørja:
 
-> Hovudnøkkelen på denne eininga er bytt. Har du fjerna ei maskin eller laga ny gjenopprettingsnøkkel?
+> Hovudnøkkelen på denne USB-eininga er bytt. Har du fjerna ei maskin eller laga ny gjenopprettingsnøkkel?
 
 Vis maskinlista og dei seks orda som svarar til `keyId`. Maskina som gjorde bytet, viser dei same orda. Standardvalet MÅ vera «Nei», og nei betyr at ingenting blir opna eller skrive.
 
-Orda er dei første 66 bitane av `keyId`, 11 bit per ord, frå den engelske BIP-39-lista.
+Orda er dei første 66 bitane av `keyId`, 11 bit per ord, frå den nynorske ordlista i punkt 10.1.
 
 ### 9.4 Avgrensing
 
@@ -244,12 +244,31 @@ Sletta filer kan liggja att i flashminnet. Den fjerna maskina har framleis den g
 
 ## 10. Gjenopprettingsnøkkel
 
-- Lag eit vanleg P-256-nøkkelpar. Kod den private verdien, 32 byte med leiande nullar, som 24 ord etter BIP-39 (engelsk liste, 8 bit kontrollsum).
+- Lag eit vanleg P-256-nøkkelpar. Kod den private verdien, 32 byte med leiande nullar, som 24 ord med same koding som BIP-39: 11 bit per ord og 8 bit SHA-256-kontrollsum. Orda kjem frå den nynorske lista i punkt 10.1.
 - Bruk BIP-39 berre som koding. PBKDF2-steget i standarden skal ikkje brukast.
-- Ved innlesing: godta store og små bokstavar og ekstra mellomrom. Seia frå kva ord som er ukjent. Kontroller at verdien er mellom 1 og n − 1.
+- Ved innlesing: gjer teksten om til Unicode NFC, og godta store og små bokstavar og ekstra mellomrom. Godta òg `a` for æ og å, og `o` for ø. Seia frå kva ord som er ukjent. Kontroller at verdien er mellom 1 og n − 1.
 - Brukaren MÅ skriva inn fire tilfeldig valde ord før oppsettet kan fullførast.
 - Orda MÅ ikkje loggast, lagrast eller leggjast automatisk på utklippstavla.
 - Skriv på utskrifta at orda høyrer til TryggUSB og ikkje er ei kryptolommebok.
+
+### 10.1 Ordlista
+
+Alle plattformer MÅ bruka fila `docs/ordliste/ordliste-nn.txt`. Kjernen har ein identisk kopi.
+
+- 2048 nynorske ord, eitt per linje, UTF-8 (NFC), linjeskift LF, også etter siste ord.
+- Ordet på linje 1 har verdien 0. Ordet på linje 2048 har verdien 2047.
+- Dei fire første bokstavane er ulike for alle orda, også når æ og å blir lesne som `a`, og ø som `o`. For ord på tre bokstavar gjeld heile ordet.
+- Lista MÅ aldri endrast. Då sluttar orda folk har skrive ned, å verka. Ei ny liste krev eit nytt val i programmet, og den gamle må framleis kunna lesast.
+
+SHA-256 av fila:
+
+```
+38956a01f54431d2de11a8a82b423ff206098c27678b8dcb8264ddc88de2a5f4
+```
+
+Styrken er den same som med den engelske lista: 256 bit nøkkel og 8 bit kontrollsum i 24 ord. Ordlista er ikkje hemmeleg. Ho er ikkje ei standardliste, så orda kan ikkje brukast i andre program.
+
+Tilgangsfila inneheld aldri orda. Byte av ordliste endrar difor ikkje filformatet.
 
 Er orda på avvegar, MÅ gjenopprettingsnøkkelen bytast på same måte som ved fjerning av ei maskin.
 

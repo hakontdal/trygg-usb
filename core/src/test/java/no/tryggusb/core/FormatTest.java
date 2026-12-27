@@ -72,13 +72,13 @@ class FormatTest {
 	void gjenopprettingsord() throws Exception {
 		var scalar = HEX.parseHex(vector.get("recipients").get(1).get("privateKey").asText());
 		var words = vector.get("recoveryWords").asText();
-		assertEquals(words, String.join(" ", Bip39.encode(scalar)));
-		assertArrayEquals(scalar, Bip39.decode("  " + words.toUpperCase().replace(" ", " \n ") + " "));
+		assertEquals(words, String.join(" ", RecoveryWords.encode(scalar)));
+		assertArrayEquals(scalar, RecoveryWords.decode("  " + words.toUpperCase().replace(" ", " \n ") + " "));
 
 		var list = words.split(" ");
 		assertWrong(String.join(" ", Arrays.copyOf(list, 23)), "23");
 		var typo = list.clone();
-		typo[4] = "waspp";
+		typo[4] = "finstikkje";
 		assertWrong(String.join(" ", typo), "nummer 5");
 		var swapped = list.clone();
 		swapped[0] = list[1];
@@ -87,8 +87,37 @@ class FormatTest {
 		assertWrong("", "0 ord");
 	}
 
+	@Test
+	void ordlistaErFast() throws Exception {
+		var list = RecoveryWords.wordList();
+		assertEquals(2048, list.size());
+		// Endrar nokon lista, sluttar orda folk har på papir, å verka. Då skal testen feila.
+		assertEquals("38956a01f54431d2de11a8a82b423ff206098c27678b8dcb8264ddc88de2a5f4", RecoveryWords.LIST_SHA256);
+		var prefixes = new java.util.HashSet<String>();
+		for (var word : list) {
+			assertTrue(word.matches("[a-zæøå]{3,8}"), word);
+			var plain = word.replace('æ', 'a').replace('ø', 'o').replace('å', 'a');
+			assertTrue(prefixes.add(plain.substring(0, Math.min(4, plain.length()))), word);
+		}
+	}
+
+	@Test
+	void ordUtanÆØÅ() throws Exception {
+		var random = new SecureRandom();
+		for (int i = 0; i < 200; i++) {
+			var scalar = new byte[32];
+			random.nextBytes(scalar);
+			var words = String.join(" ", RecoveryWords.encode(scalar));
+			assertArrayEquals(scalar, RecoveryWords.decode(words));
+			assertArrayEquals(scalar, RecoveryWords.decode(words.replace('æ', 'a').replace('ø', 'o').replace('å', 'a')));
+			assertArrayEquals(scalar, RecoveryWords.decode(java.text.Normalizer.normalize(words, java.text.Normalizer.Form.NFD).toUpperCase()));
+		}
+		assertTrue(RecoveryWords.same("gåsunge", " GASUNGE "));
+		assertFalse(RecoveryWords.same("gåsunge", "gås"));
+	}
+
 	private static void assertWrong(String words, String expected) {
-		var e = assertThrows(TryggUsbException.class, () -> Bip39.decode(words));
+		var e = assertThrows(TryggUsbException.class, () -> RecoveryWords.decode(words));
 		assertEquals(TryggUsbException.Code.WRONG_WORDS, e.code());
 		assertTrue(e.getMessage().contains(expected), e.getMessage());
 	}

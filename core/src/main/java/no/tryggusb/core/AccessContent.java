@@ -75,7 +75,7 @@ record AccessContent(int v, byte[] stickId, long gen, VaultRef current, VaultRef
 
 	/** Seks ord som to maskiner kan samanlikna. */
 	static List<String> keyWords(byte[] keyId) {
-		return Bip39.words(keyId, 6);
+		return RecoveryWords.words(keyId, 6);
 	}
 
 	/** Gjer eit maskinnamn gyldig: utan styreteikn og høgst 64 teikn. */

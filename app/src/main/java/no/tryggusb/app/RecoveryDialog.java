@@ -52,7 +52,7 @@ final class RecoveryDialog {
 		boolean[] next = {false};
 		var content = Ui.column(Ui.bold("Skriv desse 24 orda på papir", 3), wordGrid(prepared.words()), //
 				Ui.text("Orda er den einaste vegen inn dersom du mistar alle godkjende maskiner. " //
-						+ "Den som har både orda og eininga, kan lesa alt. Ta ikkje bilete av dei, og legg dei ikkje saman med eininga.", 50));
+						+ "Den som har både orda og USB-eininga, kan lesa alt. Ta ikkje bilete av dei, og legg dei ikkje saman med USB-eininga.", 50));
 		var proceed = Ui.button("Eg har skrive dei ned", () -> {
 			next[0] = true;
 			holder[0].dispose();
@@ -82,7 +82,7 @@ final class RecoveryDialog {
 		ok[0] = Ui.button("Fullfør", () -> {
 			var words = fields.stream().map(f -> f.getText().strip().toLowerCase(Locale.ROOT)).toList();
 			setBusy(true, ok[0], cancel, fields);
-			status.setText("Arbeider. Ikkje dra ut eininga.");
+			status.setText("Arbeider. Ikkje dra ut USB-eininga.");
 			Ui.background(() -> {
 				prepared.commit(words);
 				return null;

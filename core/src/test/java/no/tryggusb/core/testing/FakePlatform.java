@@ -21,6 +21,8 @@ public final class FakePlatform implements Platform {
 	public volatile UsbWatcher.Listener usb;
 	public volatile MountRequest lastMount;
 	public volatile boolean filesInUse;
+	/** Så mange gonger seier disken «i bruk» før han let seg løysa ut. */
+	public final java.util.concurrent.atomic.AtomicInteger busyUnmounts = new java.util.concurrent.atomic.AtomicInteger();
 	public volatile boolean mountFails;
 
 	public FakePlatform(String name, Path home) {
@@ -89,7 +91,7 @@ public final class FakePlatform implements Platform {
 
 					@Override
 					public void unmount() throws MountException {
-						if (filesInUse) {
+						if (filesInUse || busyUnmounts.getAndUpdate(n -> Math.max(0, n - 1)) > 0) {
 							throw new MountException("I bruk");
 						}
 					}

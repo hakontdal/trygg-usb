@@ -103,7 +103,7 @@ final class VaultFiles {
 		} catch (VaultConfigLoadException | MasterkeyLoadingFailedException | IllegalArgumentException e) {
 			throw new TryggUsbException(Code.DAMAGED, "Kvelven er endra eller øydelagd, og blir ikkje opna.", e);
 		} catch (FileSystemAlreadyExistsException e) {
-			throw new TryggUsbException(Code.IN_USE, "Eininga er alt open.", e);
+			throw new TryggUsbException(Code.IN_USE, "USB-eininga er alt open.", e);
 		}
 	}
 
@@ -160,7 +160,7 @@ final class VaultFiles {
 				copyTree(from.getPath("/"), to.getPath("/"), items, () -> progress.update(++done[0], total));
 			}
 			if (damaged.get() > 0) {
-				throw new TryggUsbException(Code.DAMAGED, "Nokre filer på eininga er øydelagde og let seg ikkje lesa. Nøkkelen er ikkje bytt.");
+				throw new TryggUsbException(Code.DAMAGED, "Nokre filer på USB-eininga er øydelagde og let seg ikkje lesa. Nøkkelen er ikkje bytt.");
 			}
 			syncTree(toVault);
 			try (var to = open(toVault, toKey, true)) {
@@ -168,7 +168,7 @@ final class VaultFiles {
 			}
 		} catch (SourceException e) {
 			if (Files.exists(fromVault.resolve(CONFIG))) {
-				throw new TryggUsbException(Code.DAMAGED, "Ei fil på eininga er øydelagd og let seg ikkje lesa. Nøkkelen er ikkje bytt.", e);
+				throw new TryggUsbException(Code.DAMAGED, "Ei fil på USB-eininga er øydelagd og let seg ikkje lesa. Nøkkelen er ikkje bytt.", e);
 			}
 			throw e;
 		}

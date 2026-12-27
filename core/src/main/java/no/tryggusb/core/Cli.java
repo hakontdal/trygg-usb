@@ -26,9 +26,9 @@ public final class Cli {
 
 			  sjolvtest             Prøv tryggleiksbrikka på denne maskina. Endrar ingenting på USB
 			  auto                  Vent på USB-einingar, og opna dei automatisk
-			  status      <sti>     Vis kva eininga er
+			  status      <sti>     Vis kva slags USB-eining det er
 			  opprett     <sti>     Ta ei USB-eining i bruk. Filer som ligg der frå før, blir ikkje rørte
-			  opna        <sti>     Opna eininga til du trykkjer Enter
+			  opna        <sti>     Opna USB-eininga til du trykkjer Enter
 			  legg-til    <sti>     Godkjenn denne maskina med gjenopprettingsorda
 			  maskiner    <sti>     Vis maskinene som har tilgang
 			  fjern       <sti> <id>  Fjern ei maskin og krypter alt på nytt
@@ -166,7 +166,7 @@ public final class Cli {
 		// machines() ventar til eininga er undersøkt
 		try {
 			app.machines(id);
-			out.println("Denne maskina er godkjend for eininga.");
+			out.println("Denne maskina er godkjend for USB-eininga.");
 		} catch (TryggUsbException e) {
 			out.println(e.getMessage());
 		}
@@ -175,7 +175,7 @@ public final class Cli {
 	private void create(TryggUsb app, String id) throws TryggUsbException, IOException {
 		try (var prepared = app.prepareCreate(id)) {
 			confirmWords(prepared);
-			out.println("Eininga er klar og open. Trykk Enter for å låsa.");
+			out.println("USB-eininga er klar og open. Trykk Enter for å låsa.");
 			in.readLine();
 		}
 	}
@@ -297,8 +297,8 @@ public final class Cli {
 		@Override
 		public void driveChanged(DriveStatus s) {
 			var text = switch (s.state()) {
-				case NOT_TRYGGUSB -> "vanleg eining utan TryggUSB";
-				case UNKNOWN_MACHINE -> "TryggUSB-eining som denne maskina ikkje er godkjend for";
+				case NOT_TRYGGUSB -> "vanleg USB-eining utan TryggUSB";
+				case UNKNOWN_MACHINE -> "USB-eining med TryggUSB, men denne maskina er ikkje godkjend";
 				case LOCKED -> "låst";
 				case BUSY -> "arbeider ...";
 				case MOUNTED -> "open på " + s.mountPoint() + (s.readOnly() ? " (berre lesing)" : "");

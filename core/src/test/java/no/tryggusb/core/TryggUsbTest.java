@@ -111,7 +111,10 @@ class TryggUsbTest {
 		assertEquals(Code.IN_USE, assertThrows(TryggUsbException.class, () -> a.app.lock("usb-1", false)).code());
 		assertEquals(State.MOUNTED, a.app.drives().getFirst().state());
 		a.platform.filesInUse = false;
+		// Finder held disken litt til: låsinga prøver sjølv på nytt
+		a.platform.busyUnmounts.set(2);
 		a.app.lock("usb-1", false);
+		assertEquals(0, a.platform.busyUnmounts.get());
 		a.await(State.LOCKED);
 		assertFalse(a.platform.lastMount.root().getFileSystem().isOpen());
 

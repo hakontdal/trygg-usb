@@ -34,7 +34,7 @@ final class RecoveryKey implements KeyDeriver, AutoCloseable {
 	}
 
 	static RecoveryKey fromWords(String words) throws TryggUsbException {
-		var scalar = Bip39.decode(words);
+		var scalar = RecoveryWords.decode(words);
 		try {
 			return new RecoveryKey(scalar);
 		} catch (InvalidKeyException e) {
@@ -44,7 +44,7 @@ final class RecoveryKey implements KeyDeriver, AutoCloseable {
 	}
 
 	List<String> words() {
-		return Bip39.encode(scalar);
+		return RecoveryWords.encode(scalar);
 	}
 
 	ECPublicKey publicKey() {

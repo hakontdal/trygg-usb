@@ -15,13 +15,13 @@ mvn -pl core test
 |---|---|
 | `TryggUsb` | Automatikken som vindauget brukar: USB inn, lås opp, monter, lås att |
 | `Cli` | Kommandolinja |
-| `UsbDrive` | Reglane for éi eining: opna, oppretta, ny maskin, fjerna maskin |
+| `UsbDrive` | Reglane for éi USB-eining: opna, oppretta, ny maskin, fjerna maskin |
 | `AccessContent` | Innhaldet i tilgangsfila, og kontrollen av det |
 | `Jwe` | Krypteringa av tilgangsfila (JWE-standarden) |
 | `AccessStore` | Trygg skriving av dei to kopiane |
 | `VaultFiles` | Cryptomator-kvelven: oppretta, opna, kopiera til ny nøkkel |
-| `LocalStore` | Det maskina hugsar om kvar eining |
-| `RecoveryKey`, `Bip39` | Dei 24 gjenopprettingsorda |
+| `LocalStore` | Det maskina hugsar om kvar USB-eining |
+| `RecoveryKey`, `RecoveryWords` | Dei 24 gjenopprettingsorda |
 
 Reglane står i `docs/nokkeldesign.md`. Plattformgrensesnittet står i `docs/grensesnitt.md`.
 
@@ -42,4 +42,5 @@ Reglane står i `docs/nokkeldesign.md`. Plattformgrensesnittet står i `docs/gre
 
 ## Tredjepart
 
-Ordlista `bip39-english.txt` er den engelske BIP-39-lista, henta frå Python-pakken `mnemonic` 0.21 (MIT-lisens).
+Ingen ordliste frå andre er med. `ordliste-nn.txt` er vald ut for TryggUSB og har same lisens som resten av koden.
+Lista er fast og må aldri endrast. Programmet kontrollerer SHA-256-summen når det startar. Sjå `docs/nokkeldesign.md`, punkt 10.1.

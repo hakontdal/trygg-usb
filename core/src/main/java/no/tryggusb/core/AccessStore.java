@@ -94,7 +94,7 @@ final class AccessStore {
 
 	private static void verify(Path file, byte[] expected) throws IOException {
 		if (!Arrays.equals(Files.readAllBytes(file), expected)) {
-			throw new IOException("Fila vart ikkje skriven rett til eininga");
+			throw new IOException("Fila vart ikkje skriven rett til USB-eininga");
 		}
 	}
 

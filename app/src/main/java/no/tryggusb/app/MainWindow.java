@@ -143,7 +143,7 @@ final class MainWindow extends JFrame implements TryggUsb.Listener {
 		}
 		if (drives.isEmpty()) {
 			var empty = Ui.column(Ui.bold("Kopla til ei USB-eining", 4), //
-					Ui.text("Godkjende einingar blir opna av seg sjølve. Nye einingar kan du ta i bruk her.", 40));
+					Ui.text("Godkjende USB-einingar blir opna av seg sjølve. Nye USB-einingar kan du ta i bruk her.", 40));
 			empty.setBorder(BorderFactory.createEmptyBorder(40, 8, 8, 8));
 			cards.add(empty);
 		}
@@ -200,7 +200,7 @@ final class MainWindow extends JFrame implements TryggUsb.Listener {
 			case NOT_TRYGGUSB -> "Vanleg USB-eining utan kryptering.";
 			case UNKNOWN_MACHINE -> "Kryptert, men denne maskina er ikkje godkjend.";
 			case LOCKED -> "Låst.";
-			case BUSY -> "Arbeider. Ikkje dra ut eininga.";
+			case BUSY -> "Arbeider. Ikkje dra ut USB-eininga.";
 			case MOUNTED -> (status.readOnly() ? "Open, berre for lesing: " : "Open: ") + status.mountPoint();
 			case NEEDS_ANSWER, ERROR -> status.problem() == null ? "Noko gjekk gale." : status.problem().getMessage();
 		};
@@ -262,11 +262,11 @@ final class MainWindow extends JFrame implements TryggUsb.Listener {
 
 	private void create(DriveStatus status) {
 		var content = Ui.column(Ui.bold("Ta i bruk TryggUSB på «" + status.volume().label() + "»?", 1), //
-				Ui.text("Eininga får eit kryptert område. Denne maskina blir godkjend.\n\n" //
+				Ui.text("USB-eininga får eit kryptert område. Denne maskina blir godkjend.\n\n" //
 						+ "Filene som ligg der frå før, blir ikkje sletta og ikkje krypterte.\n\n" //
 						+ "I neste steg får du 24 ord. Ha papir og penn klart.", 42));
-		if (Ui.confirm(this, "Ny eining", content, "Hald fram", "Avbryt")) {
-			RecoveryDialog.show(this, "Ny eining", () -> backend.prepareCreate(status.volume().id()), () -> {
+		if (Ui.confirm(this, "Ny USB-eining", content, "Hald fram", "Avbryt")) {
+			RecoveryDialog.show(this, "Ny USB-eining", () -> backend.prepareCreate(status.volume().id()), () -> {
 			});
 		}
 	}
@@ -279,9 +279,9 @@ final class MainWindow extends JFrame implements TryggUsb.Listener {
 		}, done -> {
 		}, e -> {
 			if (e instanceof TryggUsbException t && t.code() == TryggUsbException.Code.IN_USE) {
-				var content = Ui.text("Eit program brukar filer på eininga. Lukk filene og prøv att.\n\n" //
+				var content = Ui.text("Eit program brukar filer på USB-eininga. Lukk filene og prøv att.\n\n" //
 						+ "Tvingar du låsing, kan endringar som ikkje er lagra, gå tapt.", 40);
-				if (Ui.confirm(this, "Eininga er i bruk", content, "Tving låsing", "Avbryt")) {
+				if (Ui.confirm(this, "USB-eininga er i bruk", content, "Tving låsing", "Avbryt")) {
 					run(() -> backend.lock(id, true));
 				}
 			} else {
@@ -294,15 +294,15 @@ final class MainWindow extends JFrame implements TryggUsb.Listener {
 		String id = status.volume().id();
 		var problem = status.problem();
 		if (problem != null && problem.code() == TryggUsbException.Code.OLDER) {
-			var content = Ui.text("Tilgangsfila på eininga er eldre enn sist ho vart brukt her. " //
-					+ "Det kan skje etter gjenoppretting frå reservekopi, men òg om nokon har tukla med eininga.\n\n" //
+			var content = Ui.text("Tilgangsfila på USB-eininga er eldre enn sist ho vart brukt her. " //
+					+ "Det kan skje etter gjenoppretting frå reservekopi, men òg om nokon har tukla med USB-eininga.\n\n" //
 					+ "Du kan opna henne berre for lesing.", 42);
 			if (Ui.confirm(this, "Eldre tilgangsfil", content, "Opne for lesing", "Nei")) {
 				run(() -> backend.unlock(id, true, false));
 			}
 		} else if (problem != null && problem.code() == TryggUsbException.Code.KEY_CHANGED && problem.change() != null) {
-			var content = Ui.column(Ui.text("Hovudnøkkelen på denne eininga er bytt. Har du fjerna ei maskin eller laga ny gjenopprettingsnøkkel?", 46), //
-					Ui.bold("Desse kan opna eininga:", 0), MachinesDialog.plainList(problem.change().machines()), //
+			var content = Ui.column(Ui.text("Hovudnøkkelen på denne USB-eininga er bytt. Har du fjerna ei maskin eller laga ny gjenopprettingsnøkkel?", 46), //
+					Ui.bold("Desse kan opna USB-eininga:", 0), MachinesDialog.plainList(problem.change().machines()), //
 					Ui.bold("Maskina som gjorde bytet, skal visa dei same orda:", 0), //
 					Ui.text(String.join("  ", problem.change().keyWords()), 46), //
 					Ui.text("Svar nei dersom du er usikker. Då blir ingenting opna eller endra.", 46));

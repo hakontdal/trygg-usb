@@ -51,6 +51,6 @@ final class Tray {
 	void update(List<DriveStatus> drives) {
 		long open = drives.stream().filter(d -> d.state() == DriveStatus.State.MOUNTED).count();
 		icon.setImage(image(mac, open > 0));
-		icon.setToolTip(open == 0 ? "TryggUSB: ingen opne einingar" : "TryggUSB: " + open + (open == 1 ? " open eining" : " opne einingar"));
+		icon.setToolTip(open == 0 ? "TryggUSB: ingen opne USB-einingar" : "TryggUSB: " + open + (open == 1 ? " open USB-eining" : " opne USB-einingar"));
 	}
 }

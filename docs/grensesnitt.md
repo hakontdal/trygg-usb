@@ -247,10 +247,11 @@ Feilkodar: `unavailable`, `bad_request`, `key_lost`, `denied`, `internal`.
 - Kommandolinje: `no.tryggusb.core.Cli`. Køyr utan argument for hjelp. `sjolvtest` prøver brikka og ryddar opp etter seg.
 - `Cli.findPlatform()` finn rett `Platform` med `ServiceLoader`. Vindauget kan bruka same metoden.
 - Til testar: `tryggusb-core` med `<type>test-jar</type>` og `<scope>test</scope>` har `no.tryggusb.core.testing.FakePlatform` og `SoftwareKeys`. Dei må aldri inn i programmet.
-- `Bip39.wordList()` gir ordlista for autofullføring.
+- `RecoveryWords.wordList()` gir den nynorske ordlista for autofullføring.
 
 ## Endringslogg
 
+- v6: Gjenopprettingsorda er nynorske. `Bip39` heiter no `RecoveryWords`. `lock(…, false)`, `eject` og andre steg som låser først, prøver `unmount()` opptil fire gonger med eitt sekund mellom før dei gir `IN_USE`.
 - v5: Kjernen med `TryggUsb` og `Cli` er på plass.
 - v4: `TryggUsb` er den felles klassen for vindauget. Protokoll B er stroken. `PlatformExtras` og modulen `app/` er med. `Platform.id()` på Mac er `macos`.
 - v3: Tilpassa `nokkeldesign.md`. **Éin maskinnøkkel per USB-eining**: `create`, `load` og `delete` i staden for `loadOrCreate`. Oppretting og ny gjenoppretting skjer i to steg med kontroll av fire ord.

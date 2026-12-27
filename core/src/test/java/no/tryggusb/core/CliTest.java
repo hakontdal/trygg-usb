@@ -49,7 +49,7 @@ class CliTest {
 				assertTrue(System.currentTimeMillis() < deadline, screen);
 			} while (!m.find() || screen.split("Ord nummer").length != i + 2);
 			if (words == null) {
-				words = Pattern.compile("\\d+\\. ([a-z]+)").matcher(screen).results().map(r -> r.group(1)).toArray(String[]::new);
+				words = Pattern.compile("\\d+\\. (\\p{L}+)").matcher(screen).results().map(r -> r.group(1)).toArray(String[]::new);
 				assertEquals(24, words.length);
 			}
 			answers.write(words[Integer.parseInt(m.group(1)) - 1] + "\n");

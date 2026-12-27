@@ -36,7 +36,7 @@ final class UsbDrive {
 	static final String FOLDER = "TryggUSB";
 	private static final System.Logger LOG = System.getLogger(UsbDrive.class.getName());
 	private static final SecureRandom RANDOM = new SecureRandom();
-	private static final String NO_ACCESS = "Denne maskina kan ikkje opna eininga.";
+	private static final String NO_ACCESS = "Denne maskina kan ikkje opna USB-eininga.";
 
 	private final Path folder;
 	private final AccessStore store;
@@ -142,7 +142,7 @@ final class UsbDrive {
 			var main = store.readMain();
 			var backup = store.readBackup();
 			if (main.jwe() == null && backup.jwe() == null) {
-				throw new TryggUsbException(Code.DAMAGED, "Begge tilgangsfilene på eininga er øydelagde. Bruk reservekopien din.");
+				throw new TryggUsbException(Code.DAMAGED, "Begge tilgangsfilene på USB-eininga er øydelagde. Bruk reservekopien din.");
 			}
 			var allKids = new ArrayList<String>();
 			for (var slot : List.of(main, backup)) {
@@ -181,23 +181,23 @@ final class UsbDrive {
 	/** Tabellen i punkt 6, steg 4. Returnerer sann når fila er eldre og brukaren har godteke det. */
 	private boolean compareWithLocal(AccessContent content, LocalStore.Entry entry, boolean acceptOlder, boolean acceptKeyChange) throws TryggUsbException {
 		if (!Arrays.equals(content.stickId(), entry.stickId())) {
-			throw new TryggUsbException(Code.DAMAGED, "Tilgangsfila høyrer til ei anna eining.");
+			throw new TryggUsbException(Code.DAMAGED, "Tilgangsfila høyrer til ei anna USB-eining.");
 		}
 		if (content.gen() < entry.gen()) {
 			if (!acceptOlder) {
-				throw new TryggUsbException(Code.OLDER, "Tilgangsfila er eldre enn sist. Nokon kan ha lagt tilbake ein gammal kopi. Eininga kan opnast berre for lesing. Er du trygg på at eininga er rett, kan du godkjenna maskina på nytt med gjenopprettingsorda.");
+				throw new TryggUsbException(Code.OLDER, "Tilgangsfila er eldre enn sist. Nokon kan ha lagt tilbake ein gammal kopi. USB-eininga kan opnast berre for lesing. Er du trygg på at USB-eininga er rett, kan du godkjenna maskina på nytt med gjenopprettingsorda.");
 			}
 			return true;
 		}
 		if (!MessageDigest.isEqual(content.current().keyId(), entry.keyId())) {
 			if (content.gen() == entry.gen()) {
-				throw new TryggUsbException(Code.DAMAGED, "Tilgangsfila er endra på ein måte som ikkje skal kunna skje. Eininga blir ikkje opna.");
+				throw new TryggUsbException(Code.DAMAGED, "Tilgangsfila er endra på ein måte som ikkje skal kunna skje. USB-eininga blir ikkje opna.");
 			}
 			// eit byte denne maskina sjølv heldt på med då straumen gjekk, treng ikkje spørsmål
 			boolean ownChange = entry.pendingKeyId() != null && MessageDigest.isEqual(content.current().keyId(), entry.pendingKeyId());
 			if (!acceptKeyChange && !ownChange) {
 				var change = new TryggUsbException.KeyChange(content.machineInfos(entry.kid()), AccessContent.keyWords(content.current().keyId()));
-				throw new TryggUsbException(Code.KEY_CHANGED, "Hovudnøkkelen på denne eininga er bytt. Har du fjerna ei maskin eller laga ny gjenopprettingsnøkkel?", null, change);
+				throw new TryggUsbException(Code.KEY_CHANGED, "Hovudnøkkelen på denne USB-eininga er bytt. Har du fjerna ei maskin eller laga ny gjenopprettingsnøkkel?", null, change);
 			}
 		}
 		return false;
@@ -280,11 +280,11 @@ final class UsbDrive {
 				var content = AccessContent.fromJson(json);
 				if (!content.recipients().stream().map(Recipient::kid).toList().equals(slot.jwe().kids())) {
 					content.destroy();
-					throw new TryggUsbException(Code.DAMAGED, "Maskinlista i tilgangsfila er endra. Eininga blir ikkje opna.");
+					throw new TryggUsbException(Code.DAMAGED, "Maskinlista i tilgangsfila er endra. USB-eininga blir ikkje opna.");
 				}
 				return new Decrypted(content, kid, slot.data());
 			} catch (AccessContent.InvalidContentException e) {
-				throw new TryggUsbException(Code.DAMAGED, "Tilgangsfila har ugyldig innhald. Eininga blir ikkje opna.", e);
+				throw new TryggUsbException(Code.DAMAGED, "Tilgangsfila har ugyldig innhald. USB-eininga blir ikkje opna.", e);
 			} finally {
 				Arrays.fill(json, (byte) 0);
 			}
@@ -334,14 +334,14 @@ final class UsbDrive {
 	void checkCanCreate() throws TryggUsbException {
 		requireKeys();
 		if (isTryggUsb()) {
-			throw new TryggUsbException(Code.ALREADY_TRYGGUSB, "Eininga har TryggUSB frå før.");
+			throw new TryggUsbException(Code.ALREADY_TRYGGUSB, "USB-eininga har TryggUSB frå før.");
 		}
 		if (Files.exists(folder, LinkOption.NOFOLLOW_LINKS)) {
-			throw new TryggUsbException(Code.ALREADY_TRYGGUSB, "Eininga har alt ei mappe som heiter TryggUSB, men ho manglar tilgangsfil. Flytt eller slett mappa først.");
+			throw new TryggUsbException(Code.ALREADY_TRYGGUSB, "USB-eininga har alt ei mappe som heiter TryggUSB, men ho manglar tilgangsfil. Flytt eller slett mappa først.");
 		}
 		var root = folder.getParent();
 		if (!Files.isDirectory(root) || !Files.isWritable(root)) {
-			throw new TryggUsbException(Code.IO, "Eininga er skriveverna eller kan ikkje lesast.");
+			throw new TryggUsbException(Code.IO, "USB-eininga er skriveverna eller kan ikkje lesast.");
 		}
 	}
 
@@ -404,11 +404,11 @@ final class UsbDrive {
 			var main = store.readMain();
 			var backup = store.readBackup();
 			if (main.jwe() == null && backup.jwe() == null) {
-				throw new TryggUsbException(Code.DAMAGED, "Begge tilgangsfilene på eininga er øydelagde. Bruk reservekopien din.");
+				throw new TryggUsbException(Code.DAMAGED, "Begge tilgangsfilene på USB-eininga er øydelagde. Bruk reservekopien din.");
 			}
 			var chosen = chooseForRecovery(main, backup, recovery);
 			if (chosen == null) {
-				throw new TryggUsbException(Code.WRONG_WORDS, "Orda er rett skrivne, men høyrer ikkje til denne eininga.");
+				throw new TryggUsbException(Code.WRONG_WORDS, "Orda er rett skrivne, men høyrer ikkje til denne USB-eininga.");
 			}
 			try {
 				return enroll(chosen.content());
@@ -425,7 +425,7 @@ final class UsbDrive {
 	private List<MachineInfo> enroll(AccessContent content) throws TryggUsbException, IOException {
 		var old = local.find(content.stickId()).orElse(null);
 		if (content.recipients().size() >= Jwe.MAX_RECIPIENTS && (old == null || content.recipients().stream().noneMatch(r -> r.kid().equals(old.kid())))) {
-			throw new TryggUsbException(Code.BAD_REQUEST, "Eininga har alt så mange maskiner som ho kan ha. Fjern ei først.");
+			throw new TryggUsbException(Code.BAD_REQUEST, "USB-eininga har alt så mange maskiner som ho kan ha. Fjern ei først.");
 		}
 		var kid = randomKid('m');
 		String keyRef = null;
@@ -503,7 +503,7 @@ final class UsbDrive {
 	}
 
 	private LocalStore.Entry localEntry(AccessContent content) throws IOException {
-		return local.find(content.stickId()).orElseThrow(() -> new IOException("Hugselista manglar eininga"));
+		return local.find(content.stickId()).orElseThrow(() -> new IOException("Hugselista manglar USB-eininga"));
 	}
 
 	private void rotate(AccessContent content, List<Recipient> recipients, VaultFiles.Progress progress) throws IOException, TryggUsbException {
@@ -594,7 +594,7 @@ final class UsbDrive {
 		long free = Files.getFileStore(folder).getUsableSpace();
 		if (free < needed) {
 			throw new TryggUsbException(Code.NO_SPACE, String.format(Locale.ROOT, //
-					"Eininga har for lite ledig plass. Alt må krypterast på nytt, og det krev %d MB ledig. Det er %d MB no.", (needed >> 20) + 1, free >> 20));
+					"USB-eininga har for lite ledig plass. Alt må krypterast på nytt, og det krev %d MB ledig. Det er %d MB no.", (needed >> 20) + 1, free >> 20));
 		}
 	}
 
@@ -631,7 +631,7 @@ final class UsbDrive {
 
 	private void requireTryggUsb() throws TryggUsbException {
 		if (!isTryggUsb()) {
-			throw new TryggUsbException(Code.NOT_TRYGGUSB, "Dette er ikkje ei TryggUSB-eining.");
+			throw new TryggUsbException(Code.NOT_TRYGGUSB, "Dette er ikkje ei USB-eining med TryggUSB.");
 		}
 	}
 
@@ -650,6 +650,6 @@ final class UsbDrive {
 	}
 
 	static TryggUsbException io(IOException e) {
-		return new TryggUsbException(Code.IO, "Klarte ikkje å lesa frå eller skriva til eininga. Sjekk at ho sit godt i.", e);
+		return new TryggUsbException(Code.IO, "Klarte ikkje å lesa frå eller skriva til USB-eininga. Sjekk at ho sit godt i.", e);
 	}
 }

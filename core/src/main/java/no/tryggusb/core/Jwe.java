@@ -188,7 +188,7 @@ final class Jwe {
 			cipher.update(file.ciphertext());
 			return cipher.doFinal(file.tag());
 		} catch (GeneralSecurityException e) {
-			throw new JweException("Denne maskina kan ikkje opna eininga", e);
+			throw new JweException("Denne maskina kan ikkje opna USB-eininga", e);
 		} finally {
 			if (kek != null) {
 				Arrays.fill(kek, (byte) 0);

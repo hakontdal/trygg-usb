@@ -27,14 +27,14 @@ final class EnrollDialog {
 			String words = input.getText();
 			ok[0].setEnabled(false);
 			cancel.setEnabled(false);
-			status.setText("Arbeider. Ikkje dra ut eininga.");
+			status.setText("Arbeider. Ikkje dra ut USB-eininga.");
 			Ui.background(() -> backend.enroll(drive.volume().id(), words), machines -> {
 				input.setText("");
 				holder[0].dispose();
-				var list = Ui.column(Ui.bold("Denne maskina er godkjend", 2), Ui.text("Desse kan no opna eininga. Kjenner du ikkje att ei maskin, bør du fjerna henne.", 44), //
+				var list = Ui.column(Ui.bold("Denne maskina er godkjend", 2), Ui.text("Desse kan no opna USB-eininga. Kjenner du ikkje att ei maskin, bør du fjerna henne.", 44), //
 						MachinesDialog.plainList(machines));
 				var done = new JDialog[1];
-				var close = Ui.button("Opne eininga", () -> done[0].dispose());
+				var close = Ui.button("Opne USB-eininga", () -> done[0].dispose());
 				done[0] = Ui.dialog(owner, "Ny maskin", list, () -> done[0].dispose(), close, List.of(close));
 				done[0].setVisible(true);
 				Ui.background(() -> {
@@ -50,7 +50,7 @@ final class EnrollDialog {
 			});
 		});
 		var content = Ui.column(Ui.bold("Skriv inn dei 24 orda", 3), //
-				Ui.text("Du fekk orda då eininga vart teken i bruk. Skriv dei i rett rekkjefølgje med mellomrom mellom.", 44), //
+				Ui.text("Du fekk orda då USB-eininga vart teken i bruk. Skriv dei i rett rekkjefølgje med mellomrom mellom.", 44), //
 				new JScrollPane(input), status);
 		holder[0] = Ui.dialog(owner, "Ny maskin", content, () -> {
 			if (cancel.isEnabled()) {

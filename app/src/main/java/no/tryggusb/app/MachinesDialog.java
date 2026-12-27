@@ -80,7 +80,7 @@ final class MachinesDialog {
 
 	private static void remove(Window owner, Backend backend, DriveStatus drive, MachineInfo machine) {
 		var content = Ui.column(Ui.bold("Fjerna «" + machine.name() + "»?", 1), //
-				Ui.text("Eininga blir låst, og alle filene blir krypterte på nytt. Det kan ta lang tid. Ikkje dra ut eininga.\n\n" //
+				Ui.text("USB-eininga blir låst, og alle filene blir krypterte på nytt. Det kan ta lang tid. Ikkje dra ut USB-eininga.\n\n" //
 						+ "Filer som maskina alt har kopiert, kan du ikkje ta tilbake.", 44));
 		if (!Ui.confirm(owner, "Fjern maskin", content, "Fjern", "Avbryt")) {
 			return;
@@ -93,7 +93,7 @@ final class MachinesDialog {
 	}
 
 	private static void newRecovery(Window owner, Backend backend, DriveStatus drive) {
-		var content = Ui.text("Dei gamle orda sluttar å verka. Eininga blir låst, og alle filene blir krypterte på nytt. Det kan ta lang tid.", 44);
+		var content = Ui.text("Dei gamle orda sluttar å verka. USB-eininga blir låst, og alle filene blir krypterte på nytt. Det kan ta lang tid.", 44);
 		if (!Ui.confirm(owner, "Nye gjenopprettingsord", content, "Hald fram", "Avbryt")) {
 			return;
 		}
@@ -103,6 +103,6 @@ final class MachinesDialog {
 	}
 
 	private static void showNewWords(Window owner, List<String> words) {
-		Ui.message(owner, "Nøkkelen er bytt", "Neste gong ei anna maskin opnar eininga, spør ho om bytet. Ho skal då visa desse seks orda:\n\n" + String.join("  ", words));
+		Ui.message(owner, "Nøkkelen er bytt", "Neste gong ei anna maskin opnar USB-eininga, spør ho om bytet. Ho skal då visa desse seks orda:\n\n" + String.join("  ", words));
 	}
 }

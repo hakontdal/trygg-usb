@@ -34,6 +34,8 @@ import java.util.concurrent.TimeUnit;
 public final class TryggUsb implements AutoCloseable {
 
 	private static final System.Logger LOG = System.getLogger(TryggUsb.class.getName());
+	private static final int UNMOUNT_ATTEMPTS = 4;
+	private static final long UNMOUNT_PAUSE_MILLIS = 1000;
 
 	/** Kalla frå bakgrunnstrådar. */
 	public interface Listener {
@@ -146,7 +148,7 @@ public final class TryggUsb implements AutoCloseable {
 					try {
 						drive.lock(true);
 					} catch (TryggUsbException e) {
-						LOG.log(System.Logger.Level.WARNING, "Klarte ikkje å låsa ei eining: " + e.code());
+						LOG.log(System.Logger.Level.WARNING, "Klarte ikkje å låsa ei USB-eining: " + e.code());
 					}
 				}, drive.queue));
 			} catch (RejectedExecutionException e) {
@@ -168,11 +170,11 @@ public final class TryggUsb implements AutoCloseable {
 		drive.call(() -> {
 			drive.lock(false);
 			var extras = platform.extras().filter(e -> e.canEject(drive.volume)) //
-					.orElseThrow(() -> new TryggUsbException(Code.BAD_REQUEST, "Eininga er låst. Løys henne ut på vanleg måte i operativsystemet.")); //
+					.orElseThrow(() -> new TryggUsbException(Code.BAD_REQUEST, "USB-eininga er låst. Løys henne ut på vanleg måte i operativsystemet.")); //
 			try {
 				extras.eject(drive.volume);
 			} catch (IOException e) {
-				throw new TryggUsbException(Code.IN_USE, "Eininga er låst, men eit anna program brukar henne framleis.", e);
+				throw new TryggUsbException(Code.IN_USE, "USB-eininga er låst, men eit anna program brukar henne framleis.", e);
 			}
 			return null;
 		});
@@ -258,7 +260,7 @@ public final class TryggUsb implements AutoCloseable {
 		for (var drive : drives.values()) {
 			try {
 				if (!drive.queue.awaitTermination(10, TimeUnit.SECONDS)) {
-					LOG.log(System.Logger.Level.WARNING, "Avsluttar før ei eining er ferdig låst");
+					LOG.log(System.Logger.Level.WARNING, "Avsluttar før ei USB-eining er ferdig låst");
 				}
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
@@ -271,7 +273,7 @@ public final class TryggUsb implements AutoCloseable {
 	private Drive drive(String volumeId) throws TryggUsbException {
 		var drive = drives.get(volumeId);
 		if (drive == null) {
-			throw new TryggUsbException(Code.IO, "Eininga er ikkje kopla til lenger.");
+			throw new TryggUsbException(Code.IO, "USB-eininga er ikkje kopla til lenger.");
 		}
 		return drive;
 	}
@@ -323,7 +325,7 @@ public final class TryggUsb implements AutoCloseable {
 			try {
 				return queue.submit(() -> {
 					if (gone) {
-						throw new TryggUsbException(Code.IO, "Eininga er ikkje kopla til lenger.");
+						throw new TryggUsbException(Code.IO, "USB-eininga er ikkje kopla til lenger.");
 					}
 					return job.run();
 				}).get();
@@ -333,7 +335,7 @@ public final class TryggUsb implements AutoCloseable {
 				}
 				throw new TryggUsbException(Code.IO, "Uventa feil i TryggUSB.", e.getCause());
 			} catch (RejectedExecutionException e) {
-				throw new TryggUsbException(Code.IO, "Eininga er ikkje kopla til lenger.", e);
+				throw new TryggUsbException(Code.IO, "USB-eininga er ikkje kopla til lenger.", e);
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 				throw new TryggUsbException(Code.IO, "Avbrote.", e);
@@ -417,7 +419,7 @@ public final class TryggUsb implements AutoCloseable {
 		void lock(boolean force) throws TryggUsbException {
 			if (mounted != null) {
 				try {
-					mounted.unmount();
+					unmount(force ? 1 : UNMOUNT_ATTEMPTS);
 				} catch (MountException e) {
 					if (!force) {
 						throw new TryggUsbException(Code.IN_USE, "Filer på disken er i bruk. Lukk dei, og prøv att.", e);
@@ -435,9 +437,29 @@ public final class TryggUsb implements AutoCloseable {
 			}
 		}
 
+		/** Finder og Utforskar held ofte disken nokre sekund etter at brukaren er ferdig. Då hjelper det å prøva att. */
+		private void unmount(int attempts) throws MountException {
+			for (int attempt = 1; ; attempt++) {
+				try {
+					mounted.unmount();
+					return;
+				} catch (MountException e) {
+					if (attempt >= attempts || gone) {
+						throw e;
+					}
+				}
+				try {
+					Thread.sleep(UNMOUNT_PAUSE_MILLIS);
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					throw new MountException("Låsinga vart avbroten");
+				}
+			}
+		}
+
 		void requireLocked() throws TryggUsbException {
 			if (mounted != null) {
-				throw new TryggUsbException(Code.IN_USE, "Lås eininga først.");
+				throw new TryggUsbException(Code.IN_USE, "Lås USB-eininga først.");
 			}
 		}
 
@@ -465,7 +487,7 @@ public final class TryggUsb implements AutoCloseable {
 					set(State.LOCKED, null);
 				}
 			} catch (TryggUsbException e) {
-				LOG.log(System.Logger.Level.WARNING, "Klarte ikkje å opna eininga att: " + e.code());
+				LOG.log(System.Logger.Level.WARNING, "Klarte ikkje å opna USB-eininga att: " + e.code());
 			}
 		}
 
@@ -475,7 +497,7 @@ public final class TryggUsb implements AutoCloseable {
 				try {
 					mounted.unmountForced();
 				} catch (MountException e) {
-					LOG.log(System.Logger.Level.WARNING, "Klarte ikkje å fjerna disken etter at eininga vart dregen ut", e);
+					LOG.log(System.Logger.Level.WARNING, "Klarte ikkje å fjerna disken etter at USB-eininga vart dregen ut", e);
 				}
 				mounted = null;
 			}
@@ -490,7 +512,7 @@ public final class TryggUsb implements AutoCloseable {
 				try {
 					session.close();
 				} catch (IOException | RuntimeException e) {
-					LOG.log(System.Logger.Level.WARNING, "Nokre filer kan vera uferdige, fordi eininga vart borte eller ikkje svara");
+					LOG.log(System.Logger.Level.WARNING, "Nokre filer kan vera uferdige, fordi USB-eininga vart borte eller ikkje svara");
 				}
 				session = null;
 			}
@@ -535,7 +557,7 @@ public final class TryggUsb implements AutoCloseable {
 				throw new TryggUsbException(Code.WRONG_WORDS, "Skriv inn alle dei fire orda.");
 			}
 			for (int i = 0; i < positions.size(); i++) {
-				if (confirmWords.get(i) == null || !words.get(positions.get(i) - 1).equals(confirmWords.get(i).strip().toLowerCase(java.util.Locale.ROOT))) {
+				if (confirmWords.get(i) == null || !RecoveryWords.same(words.get(positions.get(i) - 1), confirmWords.get(i))) {
 					throw new TryggUsbException(Code.WRONG_WORDS, "Ord nummer " + positions.get(i) + " stemmer ikkje. Sjekk det du har skrive ned.");
 				}
 			}

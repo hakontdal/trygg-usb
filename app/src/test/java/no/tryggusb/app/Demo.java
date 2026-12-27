@@ -14,8 +14,8 @@ import java.util.Optional;
 /** Vindauget med oppdikta einingar, utan kjerne og USB. Kan startast frå utviklarverktøyet. */
 public final class Demo {
 
-	static final List<String> WORDS = List.of(("meat into walk author wasp original sleep note party much flag health "
-			+ "crisp choose amateur mean beyond cliff blush tenant blame life club letter").split(" "));
+	static final List<String> WORDS = List.of(("meny kumlokk vegskilt badstove venskap oppmøte snork nybygg palett målar hummar kinn "
+			+ "esel djup antenne menneske biceps drosje bjølle teikning bilveg lovtekst duskregn lokal").split(" "));
 	static final List<MachineInfo> MACHINES = List.of(
 			new MachineInfo("m.1", false, "Mac mini", "macos", Instant.parse("2026-12-27T12:00:00Z"), true),
 			new MachineInfo("m.2", false, "<html><b>Lur PC", "windows", Instant.parse("2026-12-27T12:00:00Z"), false),
@@ -87,7 +87,7 @@ public final class Demo {
 
 		@Override
 		public List<String> keyWords(String id) {
-			return List.of("prosper", "crystal", "joke", "skirt", "donate", "trap");
+			return List.of("pyramide", "evidens", "kvinne", "snikkar", "fosfor", "tragedie");
 		}
 
 		@Override

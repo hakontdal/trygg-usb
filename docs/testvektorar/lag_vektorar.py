@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """Lagar og kontrollerer testvektorar for TryggUSB-tilgangsfila, format 1.
 
-Treng: pip install cryptography jwcrypto mnemonic
+Treng: pip install cryptography jwcrypto
 Bruk:  python3 lag_vektorar.py UTFIL
 Alle nøklar er offentlege testnøklar. Bruk dei aldri til ekte data.
 Vektorane er faste: same køyring gir same fil.
 """
-import base64, hashlib, hmac, json, sys
+import base64, hashlib, hmac, json, pathlib, sys
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.keywrap import aes_key_wrap
 from jwcrypto import jwe, jwk
-from mnemonic import Mnemonic
 
 ALG = b"ECDH-ES+A256KW"
+LIST = (pathlib.Path(__file__).resolve().parent.parent / "ordliste/ordliste-nn.txt").read_bytes()
+assert hashlib.sha256(LIST).hexdigest() == "38956a01f54431d2de11a8a82b423ff206098c27678b8dcb8264ddc88de2a5f4"
+WORDS = LIST.decode("utf-8").splitlines()
 N = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 
 
@@ -38,6 +40,21 @@ def priv(k): return k.private_numbers().private_value.to_bytes(32, "big")
 
 
 def kek(z): return hashlib.sha256(u32(1) + z + OTHER).digest()
+
+
+def to_words(entropy):
+    """11 bit per ord. Dei siste 8 bitane er første byte av SHA-256."""
+    n = int.from_bytes(entropy + hashlib.sha256(entropy).digest()[:1], "big")
+    return [WORDS[(n >> (253 - 11 * i)) & 2047] for i in range(24)]
+
+
+def from_words(words):
+    n = 0
+    for w in words:
+        n = n << 11 | WORDS.index(w)
+    data = n.to_bytes(33, "big")
+    assert hashlib.sha256(data[:32]).digest()[:1] == data[32:]
+    return data[:32]
 
 
 def recipient(kid, k, eph, cek):
@@ -80,13 +97,12 @@ def build():
     clear = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
     ct = AESGCM(cek).encrypt(iv, clear, prot.encode())
     access = {"protected": prot, "recipients": [r1, r2], "iv": b64(iv), "ciphertext": b64(ct[:-16]), "tag": b64(ct[-16:])}
-    words = Mnemonic("english")
     bits = int.from_bytes(kid, "big") >> (256 - 66)
-    code = [words.wordlist[(bits >> (55 - 11 * i)) & 2047] for i in range(6)]
+    code = [WORDS[(bits >> (55 - 11 * i)) & 2047] for i in range(6)]
     return {
         "note": "Offentlege testnoklar. Bruk dei aldri til ekte data.",
         "otherInfo": OTHER.hex(), "cek": cek.hex(), "recipients": [t1, t2],
-        "recoveryWords": words.to_mnemonic(priv(r)), "keyId": kid.hex(), "keyIdWords": " ".join(code),
+        "recoveryWords": " ".join(to_words(priv(r))), "keyId": kid.hex(), "keyIdWords": " ".join(code),
         "payload": payload, "accessFile": access}
 
 
@@ -100,8 +116,7 @@ def verify(v):
         tok.decrypt(k)
         assert json.loads(tok.payload) == v["payload"]
     assert v["recipients"][0]["z"].startswith("00")
-    m = Mnemonic("english")
-    assert m.check(v["recoveryWords"]) and bytes(m.to_entropy(v["recoveryWords"])).hex() == v["recipients"][1]["privateKey"]
+    assert from_words(v["recoveryWords"].split()).hex() == v["recipients"][1]["privateKey"]
 
 
 if __name__ == "__main__":
