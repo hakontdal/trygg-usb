@@ -42,11 +42,14 @@ print "2/5 Byggjer nøkkelhjelparen"
 xcrun swiftc -O -target arm64-apple-macos15.0 mac/swift/trygg-nokkel.swift -o "$ut/trygg-nokkel"
 
 print "3/5 Pakkar appen"
+"$JAVA_HOME/bin/java" -Djava.awt.headless=true mac/pakking/Ikon.java "$ut/TryggUSB.iconset"
+iconutil -c icns "$ut/TryggUSB.iconset" -o "$ut/TryggUSB.icns"
 "$JAVA_HOME/bin/jpackage" \
 	--type app-image \
 	--dest "$ut" \
 	--name TryggUSB \
 	--app-version 1.0 \
+	--icon "$ut/TryggUSB.icns" \
 	--mac-package-identifier no.tryggusb.app \
 	--input "$ut/lib" \
 	--main-jar "$hovudjar" \
@@ -61,6 +64,8 @@ sett() { plutil -replace "$1" "$2" "$3" "$plist"; }
 sett LSUIElement -bool true
 sett LSMinimumSystemVersion -string 27.0
 sett NSRemovableVolumesUsageDescription -string "TryggUSB treng tilgang til USB-eininga for å opna det krypterte området."
+# Utan FSKit er disken eit nettverksvolum for macOS (WebDAV på same maskin).
+sett NSNetworkVolumesUsageDescription -string "TryggUSB viser dei opne filene som ein disk på denne Mac-en. Ingenting blir sendt over nettverket."
 sett NSHumanReadableCopyright -string "TryggUSB, AGPL-3.0-or-later"
 
 print "4/5 Signerer lokalt"

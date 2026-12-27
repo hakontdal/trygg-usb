@@ -65,6 +65,8 @@ jobs:
           MAVEN_ARGS_EXTRA: -DskipTests
         run: |
           zsh mac/pakking/bygg-mac.sh
+          test -s build/mac/TryggUSB.app/Contents/Resources/TryggUSB.icns
+          plutil -extract NSNetworkVolumesUsageDescription raw build/mac/TryggUSB.app/Contents/Info.plist
           mkdir -p pakke
           ditto -c -k --keepParent build/mac/TryggUSB.app pakke/TryggUSB-mac.zip
           (cd pakke && shasum -a 256 TryggUSB-mac.zip | tee TryggUSB-mac.zip.sha256)

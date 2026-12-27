@@ -20,6 +20,7 @@ public final class MacPlatform implements Platform {
 
 	private MachineKeyProvider keys;
 	private VolumeMounter mounter;
+	private PlatformExtras extras;
 
 	@Override
 	public String id() {
@@ -72,8 +73,11 @@ public final class MacPlatform implements Platform {
 	}
 
 	@Override
-	public Optional<PlatformExtras> extras() {
-		return Optional.of(new MacExtras());
+	public synchronized Optional<PlatformExtras> extras() {
+		if (extras == null) {
+			extras = new MacExtras();
+		}
+		return Optional.of(extras);
 	}
 
 	private static Path helperPath() {

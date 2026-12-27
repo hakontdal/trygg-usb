@@ -24,7 +24,7 @@ Windows-delen av TryggUSB. Kjernen (`core/`) og vindauget (`app/`) er felles med
 - Det finst ingen programvarenøkkel som reserve. Utan TPM stoppar programmet med ei forklaring.
 - Nøkkelen er knytt til Windows-brukaren og kan ikkje eksporterast.
 - Windows-bibliotek blir lasta med full sti frå `System32`.
-- Disken blir montert slik at berre brukaren som låste opp, skal ha tilgang. **Dette må stadfestast på ekte Windows.**
+- Disken blir montert slik at berre brukaren som låste opp, skal ha tilgang.
 - Volumnamnet kjem frå USB-eininga og blir vaska før det går til WinFsp, så det ikkje kan leggja til monteringsval.
 - Startprogrammet fjernar miljøvariablar som kan få Java til å lasta framand kode.
 
@@ -52,4 +52,4 @@ Gir lokal disk trøbbel, kan du prøva nettverksdisk med `-Dtryggusb.mount=netwo
 | Ekte TPM | Finst ikkje | Finst ikkje | Nei |
 | Disklista, volum-ID, register, filversjon, dvalevarsel | Ja, kalla blir godtekne | Ja, kalla blir godtekne | Nei |
 | Å kjenna att og løysa ut ekte USB-lagring | Berre logikken | Berre logikken | Nei |
-| WinFsp-montering | Finst ikkje | Sjå siste køyring i GitHub Actions | Nei |
+| WinFsp-montering, òg byte av filer og stengd tilgang for andre brukarar | Finst ikkje | Ja | Nei |

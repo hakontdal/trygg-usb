@@ -27,7 +27,7 @@ Første gong appen les ein USB-pinne, spør macOS om lov. Svar ja.
 
 ## Korleis disken blir vist
 
-1. **FSKit gjennom Cryptomator.** Er Cryptomator 1.20 eller nyare installert, blir tillegget derfrå brukt. Slå det på i Systeminnstillingar > Generelt > Påloggingsobjekt og utvidingar > Filsystemutvidingar. Disken kjem i `~/TryggUSB/`.
+1. **FSKit gjennom Cryptomator.** Er Cryptomator 1.20 eller nyare installert, blir tillegget derfrå brukt. Slå det på i Systeminnstillingar > Generelt > Påloggingsobjekt og utvidingar. Vel visinga **etter kategori**, og opne filsystemutvidingar. Brytaren i visinga etter app kan la vera å reagera. Disken kjem i `~/TryggUSB/`.
 2. **WebDAV.** Reserve når FSKit ikkje verkar. Disken kjem i `/Volumes/`.
 
 Vel sjølv når du feilsøkjer:
