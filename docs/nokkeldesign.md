@@ -253,6 +253,10 @@ Sletta filer kan liggja att i flashminnet. Den fjerna maskina har framleis den g
 
 Er orda på avvegar, MÅ gjenopprettingsnøkkelen bytast på same måte som ved fjerning av ei maskin.
 
+Går straumen mellom skrivinga av `.bak` og hovudfila under eit slikt byte, opnar dei gamle orda framleis hovudfila. Det varer til ei godkjend maskin har låst opp eininga éin gong og fullført bytet. Programmet MÅ difor seia frå at bytet ikkje er ferdig før begge filene er skrivne og kontrollerte.
+
+Ved gjenoppretting: prøv begge filene, og bruk den nyaste gyldige som orda opnar. Reparer den andre ved neste skriving. Ei falsk `.bak` skal ikkje kunna stengja brukaren ute.
+
 | Tap | Følgje |
 |---|---|
 | Éi av fleire maskiner | Fjern henne frå ei anna maskin |

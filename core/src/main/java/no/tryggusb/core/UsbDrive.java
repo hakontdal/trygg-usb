@@ -227,6 +227,41 @@ final class UsbDrive {
 		return newest;
 	}
 
+	/**
+	 * Vel den nyaste fila som orda opnar. Her gjeld ikkje regelen om at .bak avgjer åleine:
+	 * ei forfalska .bak skulle elles kunna stengja brukaren ute for godt. Skrivinga etterpå reparerer henne.
+	 */
+	private Decrypted chooseForRecovery(AccessStore.Slot main, AccessStore.Slot backup, RecoveryKey recovery) throws MachineKeyException, TryggUsbException {
+		Decrypted newest = null;
+		TryggUsbException problem = null;
+		for (var slot : List.of(main, backup)) {
+			if (slot.jwe() == null) {
+				continue;
+			}
+			var kids = Set.copyOf(slot.jwe().kids().stream().filter(k -> k.startsWith("r.")).toList());
+			try {
+				var candidate = decrypt(slot, kids, recovery);
+				if (candidate == null) {
+					continue;
+				}
+				if (newest == null || candidate.content().gen() > newest.content().gen()) {
+					if (newest != null) {
+						newest.content().destroy();
+					}
+					newest = candidate;
+				} else {
+					candidate.content().destroy();
+				}
+			} catch (TryggUsbException e) {
+				problem = e;
+			}
+		}
+		if (newest == null && problem != null) {
+			throw problem;
+		}
+		return newest;
+	}
+
 	private Decrypted decrypt(AccessStore.Slot slot, Set<String> kids, KeyDeriver key) throws MachineKeyException, TryggUsbException {
 		if (slot.jwe() == null) {
 			return null;
@@ -371,10 +406,7 @@ final class UsbDrive {
 			if (main.jwe() == null && backup.jwe() == null) {
 				throw new TryggUsbException(Code.DAMAGED, "Begge tilgangsfilene på eininga er øydelagde. Bruk reservekopien din.");
 			}
-			// ein ny gjenopprettingsnøkkel får ny kid, så .bak avgjer også her om orda framleis gjeld
-			var authoritative = backup.jwe() != null ? backup : main;
-			var recoveryKids = Set.copyOf(authoritative.jwe().kids().stream().filter(k -> k.startsWith("r.")).toList());
-			var chosen = choose(main, backup, recoveryKids, recovery);
+			var chosen = chooseForRecovery(main, backup, recovery);
 			if (chosen == null) {
 				throw new TryggUsbException(Code.WRONG_WORDS, "Orda er rett skrivne, men høyrer ikkje til denne eininga.");
 			}

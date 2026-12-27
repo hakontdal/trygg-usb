@@ -295,6 +295,32 @@ class UsbDriveTest {
 	}
 
 	@Test
+	void forfalskaReservefilStengjerIkkjeUteGjenopprettinga() throws Exception {
+		a.drive(stick).create(recovery);
+		write(a, stick, "x", "1");
+		var store = new AccessStore(stick.resolve("TryggUSB"), () -> {});
+		var stranger = (java.security.interfaces.ECPublicKey) P256.generate().getPublic();
+		var forged = List.of(new Jwe.Recipient("m.AAAAAAAAAAAAAAAAAAAAAA", stranger), new Jwe.Recipient("r.AAAAAAAAAAAAAAAAAAAAAA", stranger));
+		store.writeBackup(Jwe.encrypt("{}".getBytes(), forged, new SecureRandom()));
+		var main = Files.readAllBytes(stick.resolve("TryggUSB/access.tryggusb"));
+
+		// truleg fjerna: nekta, men ingenting blir skrive eller sletta
+		assertCode(Code.NO_ACCESS, () -> open(a, stick));
+		assertArrayEquals(main, Files.readAllBytes(stick.resolve("TryggUSB/access.tryggusb")));
+		assertEquals(1, a.keys.count());
+
+		// ei .bak som orda opnar, men med ugyldig innhald, skal heller ikkje stoppa
+		assertCode(Code.WRONG_WORDS, () -> b.drive(stick).enroll(String.join(" ", RecoveryKey.generate(new SecureRandom()).words())));
+		b.drive(stick).enroll(words());
+		assertEquals("1", read(b, stick, "x"));
+		assertEquals("1", read(a, stick, "x"));
+		store.writeBackup(Jwe.encrypt("{}".getBytes(), List.of(new Jwe.Recipient("r.AAAAAAAAAAAAAAAAAAAAAA", recovery.publicKey())), new SecureRandom()));
+		b.drive(stick).enroll(words());
+		assertEquals("1", read(b, stick, "x"));
+		assertArrayEquals(Files.readAllBytes(stick.resolve("TryggUSB/access.tryggusb")), Files.readAllBytes(stick.resolve("TryggUSB/access.tryggusb.bak")));
+	}
+
+	@Test
 	void éiØydelagdTilgangsfilBlirReparert() throws Exception {
 		a.drive(stick).create(recovery);
 		write(a, stick, "x", "1");
