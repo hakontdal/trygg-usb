@@ -3,7 +3,7 @@
 #
 #   build-package.sh <mappe med jar-filer> <Windows-køyretid (mappe med bin/java.exe)> <utmappe>
 #
-# Krev x86_64-w64-mingw32-gcc og zip.
+# Krev x86_64-w64-mingw32-gcc, x86_64-w64-mingw32-windres og zip.
 set -euo pipefail
 
 if [[ $# -ne 3 ]]; then
@@ -26,12 +26,14 @@ cp -r "$runtime" "$root/runtime"
 cp "$here/sjekk.cmd" "$root/"
 sed 's/$/\r/' "$here/LES-MEG.txt" > "$root/LES-MEG.txt"
 
+(cd "$here" && x86_64-w64-mingw32-windres launcher.rc -O coff -o "$work/launcher.res")
+
 compile() { # utfil hovudklasse java-program vent flagg...
     local target=$1 main=$2 java=$3 wait=$4
     shift 4
     x86_64-w64-mingw32-gcc -O2 -s -static -Wall -Werror \
         -DMAIN_CLASS="L\"$main\"" -DJAVA_EXE="L\"$java\"" -DWAIT="$wait" \
-        -Wl,--nxcompat,--dynamicbase,--high-entropy-va "$@" -o "$target" "$here/launcher.c"
+        -Wl,--nxcompat,--dynamicbase,--high-entropy-va "$@" -o "$target" "$here/launcher.c" "$work/launcher.res"
 }
 compile "$root/TryggUSB-sjekk.exe" no.tryggusb.windows.Diagnose java.exe 1 -mconsole
 # Vindauget kjem frå modulen app. Utan han blir pakken berre ein sjekk.

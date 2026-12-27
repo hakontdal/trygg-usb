@@ -13,7 +13,7 @@ final class WindowsExtras implements PlatformExtras {
     /** Startprogrammet set denne til full sti til TryggUSB.exe. */
     static final String LAUNCHER_PROPERTY = "tryggusb.launcher";
     /** Eige argument, slik at vindauget ikkje sprett opp ved innlogging. */
-    static final String BACKGROUND_ARGUMENT = "--background";
+    static final String BACKGROUND_ARGUMENT = "--bakgrunn";
     private static final String RUN_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
     private static final String RUN_NAME = "TryggUSB";
 

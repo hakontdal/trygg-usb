@@ -34,6 +34,7 @@ final class MachinesDialog {
 		var c = new GridBagConstraints();
 		c.insets = new Insets(4, 0, 4, 12);
 		c.anchor = GridBagConstraints.WEST;
+		c.gridy = 0;
 		for (var machine : loaded.machines()) {
 			c.gridx = 0;
 			c.weightx = 1;
@@ -46,6 +47,7 @@ final class MachinesDialog {
 					remove(owner, backend, drive, machine);
 				}), c);
 			}
+			c.gridy++; // utan dette hamnar «Fjern» på rada til feil maskin
 		}
 		var newWords = Ui.button("Nye gjenopprettingsord …", () -> {
 			holder[0].dispose();

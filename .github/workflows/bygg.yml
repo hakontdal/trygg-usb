@@ -33,20 +33,17 @@ jobs:
 
       - name: Bygg nøkkelhjelparen (Swift)
         run: |
-          mkdir -p ut/mac
-          swiftc -O -warnings-as-errors -target arm64-apple-macos27.0 mac/swift/trygg-nokkel.swift -o ut/mac/trygg-nokkel
-          codesign --force --sign - ut/mac/trygg-nokkel
-          codesign --verify --strict ut/mac/trygg-nokkel
+          xcrun swiftc -O -warnings-as-errors -target arm64-apple-macos15.0 mac/swift/trygg-nokkel.swift -o "$RUNNER_TEMP/trygg-nokkel"
 
       - name: Prøv nøkkelhjelparen
         run: |
           set -o pipefail
-          svar=$(echo '{"op":"info"}' | ut/mac/trygg-nokkel)
+          svar=$(echo '{"op":"info"}' | "$RUNNER_TEMP/trygg-nokkel")
           echo "$svar"
           echo "$svar" | grep -q '"ok":true'
           # Ein virtuell maskin kan mangla Secure Enclave. Då er sjølvtesten hoppa over, ikkje bestått.
           if echo "$svar" | grep -q '"available":true'; then
-            ut/mac/trygg-nokkel --sjolvtest
+            "$RUNNER_TEMP/trygg-nokkel" --sjolvtest
           else
             echo "::notice::Runneren har ikkje Secure Enclave. Sjølvtesten må køyrast på ein ekte Mac."
           fi
@@ -55,19 +52,26 @@ jobs:
         if: ${{ !cancelled() }}
         run: mvn -fae verify
 
-      - name: Samle filer
+      - name: Prøv ekte montering (WebDAV)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          TRYGGUSB_MONTER: webdav
+        run: mvn -pl core,mac test -Dtest=RealMacTest -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Lag TryggUSB.app
+        env:
+          MAVEN_ARGS_EXTRA: -DskipTests
         run: |
-          modul=mac; [ -f app/pom.xml ] && modul=app
-          mvn -q -DskipTests -pl mac,$modul -am package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory="$PWD/ut/mac/jar"
-          cp mac/target/tryggusb-mac-*.jar ut/mac/jar/
-          [ "$modul" = app ] && cp app/target/tryggusb-app-*.jar ut/mac/jar/
-          ls -la ut/mac ut/mac/jar
-          tar -czf TryggUSB-mac-test.tar.gz -C ut mac
+          zsh mac/pakking/bygg-mac.sh
+          mkdir -p pakke
+          ditto -c -k --keepParent build/mac/TryggUSB.app pakke/TryggUSB-mac.zip
+          (cd pakke && shasum -a 256 TryggUSB-mac.zip | tee TryggUSB-mac.zip.sha256)
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: TryggUSB-mac-test
-          path: TryggUSB-mac-test.tar.gz
+          path: pakke/
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -106,7 +110,8 @@ jobs:
           if ($p.ExitCode -notin 0, 3010) { throw "msiexec gav $($p.ExitCode)" }
 
       - name: Bygg og test Java
-        run: mvn -fae verify
+        # Mac-modulen blir testa på Mac. Vindauget treng han berre for å kompilera.
+        run: mvn -fae verify '-Dtest=!no.tryggusb.mac.**' -Dsurefire.failIfNoSpecifiedTests=false
 
       - name: Test TPM-koden mot etterlikna ncrypt
         if: ${{ !cancelled() }}
@@ -192,5 +197,5 @@ jobs:
           $rapport = Get-Content rapport.txt -Raw -Encoding utf8
           if ($rapport -notmatch 'RESULTAT') { throw 'Sjekken fullførte ikkje' }
           # Runneren har ikkje USB-lagring og truleg ikkje TPM. Disken gjennom WinFsp skal derimot verka.
-          if ($rapport -match 'FEILA\s+WinFsp-disk') { throw 'WinFsp-disken verka ikkje' }
+          if ($rapport -notmatch '(?m)^OK\s+WinFsp-disk') { throw 'WinFsp-disken verka ikkje' }
           exit 0

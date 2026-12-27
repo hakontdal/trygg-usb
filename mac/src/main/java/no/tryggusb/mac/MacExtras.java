@@ -47,7 +47,7 @@ final class MacExtras implements PlatformExtras {
 
 			@Override
 			public void systemAwoke(SystemSleepEvent event) {
-				// Kjernen låser opp att når eininga blir meld på nytt.
+				// Eininga er framleis låst. macOS monterer henne ofte på nytt, og då blir ho opna automatisk.
 			}
 		});
 	}

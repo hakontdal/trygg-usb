@@ -82,6 +82,12 @@ class AppTest {
 		var machines = dialog(d -> has(d, "Lukk"));
 		snapshot(machines, "maskiner");
 		assertEquals(1, find(machines, JButton.class).stream().filter(b -> b.getText().equals("Fjern …")).count());
+		SwingUtilities.invokeAndWait(() -> {
+			var remove = find(machines, JButton.class).stream().filter(b -> b.getText().equals("Fjern …")).findFirst().orElseThrow();
+			var row = find(machines, JLabel.class).stream().filter(l -> l.getText().contains("Lur PC")).findFirst().orElseThrow();
+			int middle = remove.getY() + remove.getHeight() / 2;
+			assertTrue(middle > row.getY() && middle < row.getY() + row.getHeight(), "«Fjern» må stå på same rad som maskina");
+		});
 		click(machines, "Lukk");
 		await(() -> !machines.isShowing());
 		SwingUtilities.invokeAndWait(window[0]::dispose);

@@ -3,7 +3,6 @@ package no.tryggusb.app;
 
 import no.tryggusb.core.TryggUsb;
 import no.tryggusb.core.platform.Platform;
-import no.tryggusb.core.platform.PlatformExtras;
 
 import javax.swing.*;
 import java.awt.*;
@@ -103,7 +102,6 @@ public final class Main {
 				desktop.addAppEventListener((AppReopenedListener) e -> window[0].showWindow());
 			}
 		}
-		platform.extras().ifPresent((PlatformExtras extras) -> extras.onSuspend(core::lockAll));
 		// Avslutting utanom menyen, til dømes ved utlogging.
 		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
 			if (quitting.compareAndSet(false, true)) {

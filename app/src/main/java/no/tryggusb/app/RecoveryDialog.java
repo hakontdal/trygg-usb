@@ -90,6 +90,13 @@ final class RecoveryDialog {
 				committed[0] = true;
 				holder[0].dispose();
 			}, e -> {
+				if (e instanceof TryggUsbException t && t.code() == TryggUsbException.Code.MOUNT_FAILED) {
+					// Endringa er gjord. Brukaren må ikkje tru at orda er ugyldige og kasta dei.
+					committed[0] = true;
+					Ui.message(holder[0], title, "Endringa er lagra, og dei 24 orda gjeld. Ta vare på dei.\n\nDisken kunne ikkje visast no. " + e.getMessage());
+					holder[0].dispose();
+					return;
+				}
 				setBusy(false, ok[0], cancel, fields);
 				boolean wrong = e instanceof TryggUsbException t && t.code() == TryggUsbException.Code.WRONG_WORDS;
 				status.setText(wrong ? "Minst eitt ord er feil. Sjå på papiret og prøv att." : " ");
