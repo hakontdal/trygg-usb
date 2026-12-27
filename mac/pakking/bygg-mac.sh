@@ -74,7 +74,7 @@ codesign --force --sign - --identifier no.tryggusb.app "$app"
 codesign --verify --deep --strict "$app"
 
 print "5/5 Prøver Secure Enclave"
-"$app/Contents/Helpers/trygg-nokkel" --sjolvtest || print "Åtvaring: nøkkelprøva gjekk ikkje. TryggUSB kan ikkje opna einingar på denne maskina."
+"$app/Contents/Helpers/trygg-nokkel" --sjolvtest || print "Åtvaring: nøkkelprøva gjekk ikkje. TryggUSB kan ikkje opna USB-einingar på denne maskina."
 
 print ""
 print "Ferdig: $app"

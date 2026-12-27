@@ -146,7 +146,7 @@ public final class Diagnose {
             char letter = volume.root().toString().charAt(0);
             found.add(letter + ": " + (volumes.driveType(letter) == Volumes.DRIVE_REMOVABLE ? "minnepinne" : "ekstern disk"));
         }
-        return found.isEmpty() ? "ingen tilkopla no. Set inn ein pinne og køyr på nytt" : String.join(", ", found);
+        return found.isEmpty() ? "ingen tilkopla no. Kopla til ei USB-eining og køyr på nytt" : String.join(", ", found);
     }
 
     private static String checkMount(Volumes volumes) throws Exception {

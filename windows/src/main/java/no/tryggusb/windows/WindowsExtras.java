@@ -44,7 +44,7 @@ final class WindowsExtras implements PlatformExtras {
             char letter = letter(volume);
             // Bokstaven kan høyra til ein annan disk no. Sjekk at det er same volum.
             if (volumes.volumeGuid(letter).filter(volume.id()::equals).isEmpty()) {
-                throw new IOException("Disken er alt kopla frå.");
+                throw new IOException("USB-eininga er alt kopla frå.");
             }
             volumes.eject(letter);
         } catch (InterruptedException e) {

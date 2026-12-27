@@ -141,19 +141,19 @@ final class Volumes {
             MemorySegment state = arena.allocate(CAPTURE);
             long handle = open(arena, state, letter, GENERIC_READ_WRITE);
             if (handle == -1) {
-                throw new IOException("Fekk ikkje tilgang til disken (kode " + state.get(ValueLayout.JAVA_INT, LAST_ERROR) + ")");
+                throw new IOException("Fekk ikkje tilgang til USB-eininga (kode " + state.get(ValueLayout.JAVA_INT, LAST_ERROR) + ")");
             }
             try {
                 int attempt = 1;
                 while (!control(arena, state, handle, FSCTL_LOCK_VOLUME)) {
                     if (attempt++ >= LOCK_ATTEMPTS) {
-                        throw new IOException("Disken er i bruk av eit anna program. Lukk opne filer og prøv igjen.");
+                        throw new IOException("USB-eininga er i bruk av eit anna program. Lukk opne filer og prøv igjen.");
                     }
                     Thread.sleep(LOCK_PAUSE_MILLIS);
                 }
                 if (!control(arena, state, handle, FSCTL_DISMOUNT_VOLUME)
                         || !control(arena, state, handle, IOCTL_STORAGE_EJECT_MEDIA)) {
-                    throw new IOException("Windows kunne ikkje løysa ut disken (kode "
+                    throw new IOException("Windows kunne ikkje løysa ut USB-eininga (kode "
                             + state.get(ValueLayout.JAVA_INT, LAST_ERROR) + ")");
                 }
             } finally {
