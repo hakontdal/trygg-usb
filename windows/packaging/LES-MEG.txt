@@ -1,0 +1,27 @@
+TryggUSB for Windows, testutgåve
+================================
+
+VIKTIG: Dette er ei testutgåve. Bruk ein tom USB-pinne og berre testfiler.
+
+SJEKK MASKINA (krev ikkje elevert tilgang)
+1. Høgreklikk zip-fila, vel Eigenskapar, hak av «Opphev blokkering» og trykk OK.
+2. Pakk ut heile zip-fila, til dømes til Dokument.
+3. Set inn ein USB-pinne.
+4. Dobbeltklikk «sjekk.cmd».
+5. Send innhaldet i «sjekk-rapport.txt» tilbake i tråden.
+
+Rapporten har ikkje brukarnamn, maskinnamn eller filnamn. Sjekken skriv ikkje til USB-pinnen.
+
+FOR Å VISA DISKEN TRENG DU WINFSP (krev elevert tilgang)
+Last ned nyaste versjon frå https://winfsp.dev/rel/
+Versjon 2.2.26112 og eldre har eit tryggleikshol, og TryggUSB nektar å bruka dei.
+Utan WinFsp skal sjekken seia «FEILA WinFsp-disk». Resten verkar likevel.
+
+DERSOM WINDOWS STOPPAR PROGRAMMET
+Programmet er ikkje signert. Windows kan difor visa ei blå åtvaring.
+Stoppar maskina programmet heilt, så skriv ned kva meldinga seier. Ikkje slå av vern på maskina.
+
+FJERNA
+Slett mappa. Lokale data ligg i %LOCALAPPDATA%\TryggUSB.
+
+Lisens: GNU AGPL versjon 3 eller seinare. Lisensane til Java ligg i runtime\legal.
