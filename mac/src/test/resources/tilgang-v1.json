@@ -1,0 +1,98 @@
+{
+  "note": "Offentlege testnoklar. Bruk dei aldri til ekte data.",
+  "otherInfo": "0000000e454344482d45532b413235364b57000000000000000000000100",
+  "cek": "05567afe20e16e11c41aef9cbaeade650cd8feebf5dc2458274d022b99e70c4e",
+  "recipients": [
+    {
+      "kid": "m.8esmWruzBM6LTw_nrQ5sfA",
+      "privateKey": "e8cc2d7f5e7bd040e8177a5cd23ee335a2a78a619df0ba79a5f1676ef9cd2ec4",
+      "epkPrivate": "e5bd753085dfdda6e5f81277f94e0ed885c3c8f9ad7a0ef71caf2da090ddcf38",
+      "z": "00d61680ffddabb245a3e33b7c3dba49d8455073f9750cd2b7e99a950e68e9dd",
+      "kek": "2dbe90334c18c796ad3ac319e405d6701f347bf8dc8d215746ca38717ee958e6"
+    },
+    {
+      "kid": "r.Ir6R3Yi8TdE9wJNot6ZqtQ",
+      "privateKey": "8a0ebbda07bf793972ccb5a0922160b5133a5081ec4e15c55c626f8173028b0c",
+      "epkPrivate": "171a9938ff2f67d498a03c3e0795bd10d5baf941056c2e8613342302fde88fda",
+      "z": "19d8564bd9263fcb824229a9f6ae3fe6474fe5e405a319043638c90f3de1631f",
+      "kek": "ad457caa1a897cf206590e75995502a3d4c29ab1cf216775b5eb74874255545b"
+    }
+  ],
+  "recoveryWords": "meny kumlokk vegskilt badstove venskap oppmøte snork nybygg palett målar hummar kinn esel djup antenne menneske biceps drosje bjølle teikning bilveg lovtekst duskregn lokal",
+  "keyId": "ac86a9e1655411cea420eeb670696c26869432ea7b009ee566469d9cff786f48",
+  "keyIdWords": "pyramide evidens kvinne snikkar fosfor tragedie",
+  "payload": {
+    "v": 1,
+    "stickId": "FZCb69gSJz4GFMKkundwUA",
+    "gen": 1,
+    "current": {
+      "dir": "vault-8948e85bee530368",
+      "masterkey": "AKbHDCrS-17MsXETHsthPlRmupz4BWAdi0PRQxDWjLwL-9zAr36OJvAdgaO2at49pxbBsy1tbIvHfiIDCSF3LA",
+      "keyId": "rIap4WVUEc6kIO62cGlsJoaUMup7AJ7lZkadnP94b0g"
+    },
+    "next": null,
+    "trash": [],
+    "recipients": [
+      {
+        "kid": "m.8esmWruzBM6LTw_nrQ5sfA",
+        "type": "machine",
+        "name": "Testmaskin",
+        "platform": "macos",
+        "addedAt": "2026-12-27T15:30:00Z",
+        "jwk": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "3b30BdCnAVHHBGyldpsDPYINI4vRdoLs4GuG8jkCxDQ",
+          "y": "AwrdGFzS_zFMNLpXLywYAlwuujVU_pHrQwe-tUJpVZ0"
+        }
+      },
+      {
+        "kid": "r.Ir6R3Yi8TdE9wJNot6ZqtQ",
+        "type": "recovery",
+        "name": "Gjenoppretting",
+        "platform": null,
+        "addedAt": "2026-12-27T15:30:00Z",
+        "jwk": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "SCIDCahdJA8-x0zkOLcGyBZhTblnTxSESLOztM7_Ybs",
+          "y": "KZSAGIVEo9_7F9GjV5A9jM94BrfCGI3-5Ql-o0vzhRw"
+        }
+      }
+    ]
+  },
+  "accessFile": {
+    "protected": "eyJlbmMiOiJBMjU2R0NNIiwiY3R5IjoianNvbiIsImNyaXQiOlsidHJ5Z2d1c2IudiJdLCJ0cnlnZ3VzYi52IjoxfQ",
+    "recipients": [
+      {
+        "header": {
+          "alg": "ECDH-ES+A256KW",
+          "kid": "m.8esmWruzBM6LTw_nrQ5sfA",
+          "epk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "TKhBlURc_3ZCgw1sjN0sr4yLAN1eDYBCt5wf4riZZbU",
+            "y": "wdDovL4nGkUhCKXkcsiPvATJLMZOfBWiVnqzWcu0XFo"
+          }
+        },
+        "encrypted_key": "d_T-Vc918dnpSA0VvFgjP7cZZgCyADgBQZcqAQSLb4u8fcRY8-dJlg"
+      },
+      {
+        "header": {
+          "alg": "ECDH-ES+A256KW",
+          "kid": "r.Ir6R3Yi8TdE9wJNot6ZqtQ",
+          "epk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "K1ZQxHtcgR9OKWTRfM9e8aIOZpvzMwqPS_lLI2M37jY",
+            "y": "7E6F9biG4v7aUm-QKN2lp6QrP29RuUFWW4Sds5fSdsc"
+          }
+        },
+        "encrypted_key": "HDWGD5ZPeFaJm8_EtvbUyloMN4aj-LNVkj_iJSDLjgKjgdKPNFdwBg"
+      }
+    ],
+    "iv": "fLFx3zuoDfSOXSjs",
+    "ciphertext": "no53fVU6TMsoaj9ZGnmp9Wd8SzPV7ytBzr327e6RbnvfXIzKNWCtcA2uI_TmLZ9o3CnbVr96FyvOtqqdrCpBuMzPJzh7MorieX32pcPsuB8KXvPn1w675jIiKkxXXMnsGXnzTulaMtZfwYmCezAOQ45yIPW8Dy1PEzh0Ns6GHlENM14NdLmM-QDBCx3kUcct9b12RcHAguO7pfCtJxdkJdrGiVJET-L3eELWIqwvjZ2a3H7IZLVI1iND3SppFMGP_DdOnXq-vx5qWovXENtQ-8Hof5sPWGsiQ2BuSP5eNRhe3yRGyNHyySvNev-hXsPVVcPCNaXDoLqJBU4M2hr14BCQFhQTAWzTvUd7pSoR0pI1eTLMvjvrJCDciU-Cjw9EWwEHHNmhPTdWvfoWnVLlvAvCyCiGEn-mEaRvAChPcY1-7nAhdKWVyt2glT3AHBaZsuJFbC9buhY_YWI-OT6vstEYdtntrMRkOdi_Sxm7FkZfwiWzsuwFM8mb5j70WXxcf9QPcEfx3Ip2J50iDsyITwmfegjihcA41ZFsym4cNMQQt87GeHm349tT6L5NAWdd37e1ElKUMhAB7L3nXwQFqEkQ5-zMzetg_dlbTm-ZUEgT6IdPd-1FWIMN2t_q_r28HHKq4PrKH-XHZZTrI-zc642ipsGCCgPID0ylj9ZWWuj4bYqqmEnUU3wgdGo9aYh3ZPL1UPoUDpji3ZIeagb2GYA0KXyjXxlssx1Hgi3MK_aM_ioZqaRseE1PDEuc0fE_oO8vHIzsDmgHy6iH2JiFvikjliYj1rr9e_rytEuxM1OuWV1GL_zt3mIkbrs9Sm7pHn2qhf4CmHKW62GcFkoXiQHS1lzJ-u46kPRCfo_B4U9qoGUjZ8ck5tUB2UGKVNxSFf2_0jPTO0F_ABg8JM8OxoAK8crUsSejsZ3AYBG4SQC7CWMGzl9XcmpNEzlyR4Q6iyw1JFYFo6EupHpCFjLRlH8vJn4v6JZjFy5Cp-_A20ifRKAtg0FdZvXT2JkN1bHBf0ykvdqEQNkMQGJOHL2LSi1ngMhvxmj2XFBVwdizoG_DlA",
+    "tag": "ltsJzvyrAZrabKLGEFmWwg"
+  }
+}

@@ -1,0 +1,145 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAVEN_ARGS: --batch-mode --no-transfer-progress
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Installer WinFsp
+        shell: pwsh
+        run: |
+          $msi = "$env:RUNNER_TEMP\winfsp.msi"
+          Invoke-WebRequest https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi -OutFile $msi
+          $sig = Get-AuthenticodeSignature $msi
+          "$($sig.Status) $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid') { throw 'WinFsp-pakken har ikkje gyldig signatur' }
+          $p = Start-Process msiexec -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart' -Wait -PassThru
+          if ($p.ExitCode -notin 0, 3010) { throw "msiexec gav $($p.ExitCode)" }
+
+      - name: Bygg og test Java
+        # Mac-modulen blir testa på Mac. Vindauget treng han berre for å kompilera.
+        run: mvn -fae verify '-Dtest=!no.tryggusb.mac.**' -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Test TPM-koden og heile løpet mot etterlikna ncrypt
+        if: ${{ !cancelled() }}
+        run: |
+          gcc -shared -O2 -o "$RUNNER_TEMP/ncrypt_fake.dll" windows/src/test/native/ncrypt_fake.c -lbcrypt
+          mvn -pl windows -am test '-Dtest=no.tryggusb.windows.TpmMachineKeyTest,no.tryggusb.windows.EndToEndTest' -Dsurefire.failIfNoSpecifiedTests=false \
+            "-Dtryggusb.test.ncrypt=$(cygpath -w "$RUNNER_TEMP/ncrypt_fake.dll")"
+
+      - name: Samle filer
+        run: |
+          modul=windows; [ -f app/pom.xml ] && modul=app
+          mvn -q -DskipTests -pl windows,$modul -am package dependency:copy-dependencies -DincludeScope=runtime "-DoutputDirectory=$(cygpath -m "$PWD")/ut/jar"
+          cp windows/target/tryggusb-windows-*.jar ut/jar/
+          [ "$modul" = app ] && cp app/target/tryggusb-app-*.jar ut/jar/
+          "$JAVA_HOME/bin/jlink" --add-modules java.se,jdk.unsupported,jdk.crypto.ec,jdk.crypto.mscapi,jdk.charsets,jdk.zipfs,jdk.net,jdk.localedata,jdk.accessibility \
+            --strip-debug --no-header-files --no-man-pages --output ut/runtime
+          ls -la ut/jar
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mellomsteg-windows
+          path: ut/
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: testrapport-windows
+          path: |
+            **/target/surefire-reports/
+            **/hs_err_pid*.log
+          retention-days: 7
+
+  windows-pakke:
+    name: Windows-pakke
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mellomsteg-windows
+          path: ut
+      - name: Pakk
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq gcc-mingw-w64-x86-64 zip
+          bash windows/packaging/build-package.sh ut/jar ut/runtime pakke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: TryggUSB-windows-test
+          path: pakke/
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-prove:
+    name: Prøv Windows-pakken
+    needs: windows-pakke
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: TryggUSB-windows-test
+          path: pakke
+      - name: Installer WinFsp
+        shell: pwsh
+        run: |
+          $msi = "$env:RUNNER_TEMP\winfsp.msi"
+          Invoke-WebRequest https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi -OutFile $msi
+          $sig = Get-AuthenticodeSignature $msi
+          "$($sig.Status) $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid') { throw 'WinFsp-pakken har ikkje gyldig signatur' }
+          $p = Start-Process msiexec -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart' -Wait -PassThru
+          if ($p.ExitCode -notin 0, 3010) { throw "msiexec gav $($p.ExitCode)" }
+
+      - name: Køyr sjekken frå pakken
+        shell: pwsh
+        run: |
+          Expand-Archive pakke\TryggUSB-windows.zip -DestinationPath prove
+          & prove\TryggUSB-windows\TryggUSB-sjekk.exe "$PWD\rapport.txt" | Out-Host
+          $rapport = Get-Content rapport.txt -Raw -Encoding utf8
+          if ($rapport -notmatch 'RESULTAT') { throw 'Sjekken fullførte ikkje' }
+          # Runneren har ikkje USB-lagring og truleg ikkje TPM. Disken gjennom WinFsp skal derimot verka.
+          if ($rapport -notmatch '(?m)^OK\s+WinFsp-disk') { throw 'WinFsp-disken verka ikkje' }
+          exit 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: sjekk-rapport-windows
+          path: rapport.txt
+          retention-days: 14

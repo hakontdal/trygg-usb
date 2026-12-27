@@ -1,0 +1,6 @@
+* text=auto
+*.sh text eol=lf
+*.cmd text eol=crlf
+*.swift text eol=lf
+# Ordlista blir kontrollert med SHA-256, så ho må vere byte for byte lik på alle system.
+ordliste-nn.txt -text

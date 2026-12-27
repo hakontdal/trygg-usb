@@ -1,0 +1,85 @@
+name: Mac
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  # Mac-maskinene kan ha lang kø. Ei ny endring skal ikkje kasta ut køyringa som ventar.
+  cancel-in-progress: false
+
+env:
+  MAVEN_ARGS: --batch-mode --no-transfer-progress
+
+jobs:
+  mac:
+    name: macOS 27 (Apple silicon)
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Bygg nøkkelhjelparen (Swift)
+        run: |
+          xcrun swiftc -O -warnings-as-errors -target arm64-apple-macos15.0 mac/swift/trygg-nokkel.swift -o "$RUNNER_TEMP/trygg-nokkel"
+
+      - name: Prøv nøkkelhjelparen
+        run: |
+          set -o pipefail
+          svar=$(echo '{"op":"info"}' | "$RUNNER_TEMP/trygg-nokkel")
+          echo "$svar"
+          echo "$svar" | grep -q '"ok":true'
+          # Ein virtuell maskin kan mangla Secure Enclave. Då er sjølvtesten hoppa over, ikkje bestått.
+          if echo "$svar" | grep -q '"available":true'; then
+            "$RUNNER_TEMP/trygg-nokkel" --sjolvtest
+          else
+            echo "::notice::Runneren har ikkje Secure Enclave. Sjølvtesten må køyrast på ein ekte Mac."
+          fi
+
+      - name: Bygg og test Java
+        if: ${{ !cancelled() }}
+        run: mvn -fae verify
+
+      - name: Prøv ekte montering (WebDAV)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          TRYGGUSB_MONTER: webdav
+        run: mvn -pl core,mac test -Dtest=RealMacTest -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Lag TryggUSB.app
+        env:
+          MAVEN_ARGS_EXTRA: -DskipTests
+        run: |
+          zsh mac/pakking/bygg-mac.sh
+          test -s build/mac/TryggUSB.app/Contents/Resources/TryggUSB.icns
+          plutil -extract NSNetworkVolumesUsageDescription raw build/mac/TryggUSB.app/Contents/Info.plist
+          mkdir -p pakke
+          ditto -c -k --keepParent build/mac/TryggUSB.app pakke/TryggUSB-mac.zip
+          (cd pakke && shasum -a 256 TryggUSB-mac.zip | tee TryggUSB-mac.zip.sha256)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: TryggUSB-mac-test
+          path: pakke/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: testrapport-mac
+          path: '**/target/surefire-reports/'
+          retention-days: 7
