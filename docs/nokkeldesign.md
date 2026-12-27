@@ -132,8 +132,10 @@ Manglar brikka, MÅ programmet stoppa med ei klar feilmelding. Det MÅ ikkje gå
 Kvar maskin lagrar dette per `stickId` i brukarprofilen, aldri på USB-eininga:
 
 ```json
-{"stickId":"…","kid":"m.…","keyRef":"…","gen":7,"keyId":"…"}
+{"stickId":"…","kid":"m.…","keyRef":"…","gen":7,"keyId":"…","pendingKeyId":null}
 ```
+
+`pendingKeyId` er `keyId` for eit nøkkelbyte denne maskina sjølv held på med, elles `null`. Maskina MÅ lagra `next.keyId` her rett før ho skriv tilgangsfila i steg 6 i punkt 9.1, og setja feltet til `null` når den lokale lista er oppdatert. Går straumen imellom, kjenner maskina att sitt eige byte.
 
 Lista er ikkje løynd, men berre brukarkontoen skal kunna skriva til henne.
 
@@ -141,6 +143,8 @@ Lista er ikkje løynd, men berre brukarkontoen skal kunna skriva til henne.
 
 1. Les begge tilgangsfilene. Finn mottakaren der `kid` står i den lokale lista.
 2. Opna dei filene som let seg opna. Vel den med høgast `gen`.
+   - Er `.bak` ei velforma tilgangsfil utan `kid` for denne maskina, medan hovudfila framleis har han, er maskina truleg fjerna. `.bak` blir alltid skriven først. Maskina MÅ då ikkje bruka eller skriva til hovudfila, for det kan oppheva fjerninga.
+   - Maskina kan ikkje kontrollera at ei slik `.bak` er ekte. Ho MÅ difor ikkje sletta maskinnøkkelen eller den lokale lista. Meldinga skal vera: «Denne maskina ser ut til å vera fjerna. Bruk gjenopprettingsnøkkelen dersom det er feil.»
 3. Kontroller innhaldet:
    - `v` er 1, og alle felt har rett type og lengd.
    - Kvar `kid` er unik, og mottakarane i headeren er dei same som i `recipients`.
@@ -153,7 +157,8 @@ Lista er ikkje løynd, men berre brukarkontoen skal kunna skriva til henne.
 | Ulik `stickId` | Avvis |
 | Same `keyId`, `gen` lik eller høgare | Lås opp |
 | `gen` lågare enn før | Åtvar: «Tilgangsfila er eldre enn sist.» Tilby berre lesing |
-| Ny `keyId`, `gen` høgare | Stopp og spør, sjå punkt 9.3 |
+| Ny `keyId` som er nøyaktig lik `pendingKeyId`, `gen` høgare | Lås opp utan å spørja |
+| Annan ny `keyId`, `gen` høgare | Stopp og spør, sjå punkt 9.3 |
 | Ny `keyId`, `gen` lik | Avvis |
 
 5. Er `next` sett, MÅ nøkkelbytet fullførast eller startast på nytt før montering.

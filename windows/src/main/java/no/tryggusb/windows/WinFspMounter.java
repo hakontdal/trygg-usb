@@ -22,6 +22,8 @@ final class WinFspMounter implements VolumeMounter {
 
     /** Start med -Dtryggusb.mount=network for å prøva nettverksdisk dersom lokal disk gir trøbbel. */
     static final String MODE_PROPERTY = "tryggusb.mount";
+    /** Ekstra monteringsval til feilsøking, t.d. -Dtryggusb.mount.flags=-oFileInfoTimeout=0 */
+    static final String FLAGS_PROPERTY = "tryggusb.mount.flags";
     /** T for Trygg først. Deretter bakfrå, fordi Windows sjølv deler ut bokstavar framanfrå. */
     private static final String LETTERS = "TZYXWVUSRQPONMLKJIHGFED";
 
@@ -75,7 +77,8 @@ final class WinFspMounter implements VolumeMounter {
                         .setMountpoint(mountPoint)
                         .setVolumeName(safeVolumeName(request.volumeName()))
                         .setFileSystemName("TryggUSB")
-                        .setMountFlags(service.getDefaultMountFlags() + " " + permissionFlag(request.readOnly()))
+                        .setMountFlags(service.getDefaultMountFlags() + " " + permissionFlag(request.readOnly())
+                                + " " + System.getProperty(FLAGS_PROPERTY, ""))
                         .mount();
                 return new Mounted(mount, mountPoint);
             } catch (MountFailedException e) {

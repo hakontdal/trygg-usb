@@ -32,6 +32,7 @@ TryggUSB vernar innhaldet på ei USB-eining som er låst eller fråkopla. Det ve
 | Legg tilbake ei eldre tilgangsfil | Blir oppdaga av maskiner som har sett ei nyare |
 | Legg tilbake ei eldre utgåve av ei datafil | **Blir ikkje oppdaga** |
 | Byter om innhaldet i to filer | **Blir ikkje oppdaga** |
+| Legg inn ei falsk `.bak` som får ei maskin til å tru at ho er fjerna | Maskina blir stengd ute, men ingen data lek. Gjenoppretting må då kunna bruka hovudfila |
 | Slettar eller øydelegg filer | Kan ikkje hindrast. Reservekopi er vernet |
 | Tel filer og ser på storleik og tid | Kan ikkje hindrast |
 | Legg skadeprogram i den opne delen av eininga | Kan ikkje hindrast. TryggUSB køyrer aldri noko frå eininga |

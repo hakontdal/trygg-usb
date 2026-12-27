@@ -92,7 +92,7 @@ public final class Diagnose {
             line("OK     " + name + ": " + detail + " (" + (System.nanoTime() - start) / 1_000_000 + " ms)");
         } catch (Exception | LinkageError e) {
             failed++;
-            line("FEILA  " + name + ": " + e.getMessage());
+            line("FEILA  " + name + ": " + e.getClass().getSimpleName() + ": " + e.getMessage());
             for (Throwable cause = e.getCause(); cause != null; cause = cause.getCause()) {
                 line("       " + cause.getClass().getSimpleName() + ": " + cause.getMessage());
             }
@@ -191,8 +191,9 @@ public final class Diagnose {
         int count = 0;
         try (DirectoryStream<Path> files = Files.newDirectoryStream(directory)) {
             for (Path file : files) {
-                if (!Files.readString(file).startsWith("innhald ")) {
-                    throw new IOException("Ei lita fil har feil innhald");
+                byte[] content = Files.readAllBytes(file);
+                if (!new String(content, StandardCharsets.UTF_8).startsWith("innhald ")) {
+                    throw new IOException("Ei lita fil har feil innhald: " + describe(content));
                 }
                 count++;
             }
@@ -203,9 +204,14 @@ public final class Diagnose {
         // Word og liknande lagrar ved å gi ei ny fil namnet til den gamle.
         Path replacement = Files.writeString(root.resolve("ny.tmp"), "ny");
         Files.move(replacement, big, StandardCopyOption.REPLACE_EXISTING);
-        if (!"ny".equals(Files.readString(big))) {
-            throw new IOException("Byte av fil feila");
+        byte[] content = Files.readAllBytes(big);
+        if (!"ny".equals(new String(content, StandardCharsets.UTF_8))) {
+            throw new IOException("Feil innhald etter byte av fil: " + describe(content));
         }
+    }
+
+    private static String describe(byte[] content) {
+        return content.length + " byte, startar med " + HexFormat.of().formatHex(content, 0, Math.min(16, content.length));
     }
 
     /** Ser etter om vanlege brukarar på maskina har fått tilgang. Skriv ikkje ut namn. */
