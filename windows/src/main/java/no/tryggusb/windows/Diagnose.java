@@ -203,7 +203,13 @@ public final class Diagnose {
         }
         // Word og liknande lagrar ved å gi ei ny fil namnet til den gamle.
         Path replacement = Files.writeString(root.resolve("ny.tmp"), "ny");
+        if (Files.isSameFile(replacement, big)) {
+            throw new IOException("Windows trur at to ulike filer er den same");
+        }
         Files.move(replacement, big, StandardCopyOption.REPLACE_EXISTING);
+        if (Files.exists(replacement)) {
+            throw new IOException("Byte av fil gjorde ingenting");
+        }
         byte[] content = Files.readAllBytes(big);
         if (!"ny".equals(new String(content, StandardCharsets.UTF_8))) {
             throw new IOException("Feil innhald etter byte av fil: " + describe(content));

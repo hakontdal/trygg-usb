@@ -185,7 +185,8 @@ class MacVolumeMounterTest {
 	/** Prøver den ekte WebDAV-tenaren over HTTP. Berre sjølve monteringa på Mac manglar. */
 	@Test
 	void realWebDavServerReadsAndWrites() throws Exception {
-		Path root = Files.createDirectory(tmp.resolve("root"));
+		var vault = TestVault.create(tmp.resolve("kvelv"));
+		Path root = vault.getPath("/");
 		var mount = new FallbackMounter().forFileSystem(root).setLoopbackPort(0).setVolumeId("abc123").mount();
 		try (var client = HttpClient.newHttpClient()) {
 			var base = ((Mountpoint.WithUri) mount.getMountpoint()).uri().toString().replaceFirst("^dav", "http").replaceAll("/$", "");
@@ -195,11 +196,19 @@ class MacVolumeMounterTest {
 			assertEquals("hei", Files.readString(root.resolve("fil.txt")));
 			var get = client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString());
 			assertEquals("hei", get.body());
+			// Byte av ei fil som finst, slik mange program lagrar.
+			var newer = URI.create(base + "/ny.tmp");
+			client.send(HttpRequest.newBuilder(newer).PUT(HttpRequest.BodyPublishers.ofString("nytt innhald")).build(), HttpResponse.BodyHandlers.discarding());
+			var move = client.send(HttpRequest.newBuilder(newer).method("MOVE", HttpRequest.BodyPublishers.noBody()).header("Destination", uri.toString()).header("Overwrite", "T").build(), HttpResponse.BodyHandlers.discarding());
+			assertEquals(HttpURLConnection.HTTP_NO_CONTENT, move.statusCode());
+			assertEquals("nytt innhald", Files.readString(root.resolve("fil.txt")));
+			assertFalse(Files.exists(root.resolve("ny.tmp")));
 			var wrong = client.send(HttpRequest.newBuilder(URI.create(base.replace("abc123", "gjetta") + "/fil.txt")).build(), HttpResponse.BodyHandlers.discarding());
 			assertEquals(404, wrong.statusCode());
 		} finally {
 			mount.unmount();
 			mount.close();
+			vault.close();
 		}
 	}
 

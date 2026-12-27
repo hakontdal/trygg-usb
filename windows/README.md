@@ -8,6 +8,7 @@ Windows-delen av TryggUSB. Kjernen (`core/`) og vindauget (`app/`) er felles med
 | `TpmMachineKeyProvider`, `NCrypt` | Lagar og brukar maskinnøkkelen i TPM gjennom `ncrypt.dll` |
 | `PollingUsbWatcher`, `UsbScanner`, `Volumes` | Finn USB-lagring og løyser ho ut |
 | `WinFspMounter`, `WinFspInstallation` | Viser det opne innhaldet som disk, og kontrollerer WinFsp-versjonen |
+| `FileIndexOperations` | Gir kvar fil eigen filindeks. Utan han kan byte av ei fil bli hoppa over stilt |
 | `SuspendListener` | Seier frå rett før dvale, slik at alt blir låst |
 | `WindowsExtras`, `Registry` | Utløysing og start ved innlogging |
 | `Diagnose` | Prøver alle delane på ei ekte maskin (`sjekk.cmd`) |

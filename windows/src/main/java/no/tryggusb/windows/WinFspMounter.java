@@ -2,15 +2,19 @@ package no.tryggusb.windows;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.TimeoutException;
 import java.util.function.IntSupplier;
 
-import org.cryptomator.frontend.fuse.mount.WinFspMountProvider;
-import org.cryptomator.frontend.fuse.mount.WinFspNetworkMountProvider;
-import org.cryptomator.integrations.mount.Mount;
-import org.cryptomator.integrations.mount.MountFailedException;
-import org.cryptomator.integrations.mount.MountService;
-import org.cryptomator.integrations.mount.UnmountFailedException;
+import org.cryptomator.frontend.fuse.FileNameTranscoder;
+import org.cryptomator.frontend.fuse.FuseNioAdapter;
+import org.cryptomator.frontend.fuse.ReadWriteAdapter;
+import org.cryptomator.jfuse.api.Fuse;
+import org.cryptomator.jfuse.api.FuseBuilder;
+import org.cryptomator.jfuse.api.FuseMountFailedException;
 
 import no.tryggusb.core.platform.MountException;
 import no.tryggusb.core.platform.MountRequest;
@@ -22,8 +26,6 @@ final class WinFspMounter implements VolumeMounter {
 
     /** Start med -Dtryggusb.mount=network for å prøva nettverksdisk dersom lokal disk gir trøbbel. */
     static final String MODE_PROPERTY = "tryggusb.mount";
-    /** Ekstra monteringsval til feilsøking, t.d. -Dtryggusb.mount.flags=-oFileInfoTimeout=0 */
-    static final String FLAGS_PROPERTY = "tryggusb.mount.flags";
     /** T for Trygg først. Deretter bakfrå, fordi Windows sjølv deler ut bokstavar framanfrå. */
     private static final String LETTERS = "TZYXWVUSRQPONMLKJIHGFED";
 
@@ -60,9 +62,7 @@ final class WinFspMounter implements VolumeMounter {
         if (problem.isPresent()) {
             throw new MountException(problem.get());
         }
-        MountService service = "network".equals(System.getProperty(MODE_PROPERTY))
-                ? new WinFspNetworkMountProvider() : new WinFspMountProvider();
-        MountFailedException last = null;
+        FuseMountFailedException last = null;
         int tried = 0;
         // Ein annan prosess kan ta bokstaven mellom sjekken og monteringa. Prøv då den neste ledige.
         for (int i = 0; i < LETTERS.length() && tried < 3; i++) {
@@ -73,15 +73,8 @@ final class WinFspMounter implements VolumeMounter {
             tried++;
             Path mountPoint = Path.of(letter + ":\\");
             try {
-                Mount mount = service.forFileSystem(request.root())
-                        .setMountpoint(mountPoint)
-                        .setVolumeName(safeVolumeName(request.volumeName()))
-                        .setFileSystemName("TryggUSB")
-                        .setMountFlags(service.getDefaultMountFlags() + " " + permissionFlag(request.readOnly())
-                                + " " + System.getProperty(FLAGS_PROPERTY, ""))
-                        .mount();
-                return new Mounted(mount, mountPoint);
-            } catch (MountFailedException e) {
+                return mountAt(mountPoint, request);
+            } catch (FuseMountFailedException e) {
                 last = e;
             }
         }
@@ -89,6 +82,36 @@ final class WinFspMounter implements VolumeMounter {
             throw new MountException("WinFsp kunne ikkje opna disken: " + last.getMessage(), last);
         }
         throw new MountException("Det finst ingen ledig stasjonsbokstav.");
+    }
+
+    /**
+     * Same oppsett som WinFspMountProvider i fuse-nio-adapter, men med filindeksar.
+     * Biblioteket har ingen måte å leggja til {@link FileIndexOperations} på.
+     */
+    private static MountedVolume mountAt(Path mountPoint, MountRequest request) throws FuseMountFailedException {
+        String name = safeVolumeName(request.volumeName());
+        List<String> flags = new ArrayList<>(List.of("-ouid=-1", "-ogid=-1", permissionFlag(request.readOnly()),
+                "-oExactFileSystemName=TryggUSB", "-ovolname=" + name));
+        if ("network".equals(System.getProperty(MODE_PROPERTY))) {
+            flags.add("-oUNC=/localhost/" + UUID.randomUUID() + "/" + name);
+        }
+        FuseBuilder builder = Fuse.builder();
+        builder.setLibraryPath(WinFspInstallation.library().toString());
+        // Utvida attributt er slått av, slik Cryptomator gjer på Windows (fuse-nio-adapter, sak 86).
+        FuseNioAdapter adapter = ReadWriteAdapter.create(builder.errno(), request.root(),
+                FuseNioAdapter.DEFAULT_MAX_FILENAMELENGTH, FileNameTranscoder.transcoder(), false);
+        Fuse fuse = builder.build(FileIndexOperations.wrap(adapter));
+        try {
+            fuse.mount("tryggusb", mountPoint, flags.toArray(String[]::new));
+        } catch (FuseMountFailedException e) {
+            try {
+                fuse.close();
+            } catch (TimeoutException timeout) {
+                e.addSuppressed(timeout);
+            }
+            throw e;
+        }
+        return new Mounted(fuse, adapter, mountPoint);
     }
 
     static boolean isFree(int mask, char letter) {
@@ -117,12 +140,14 @@ final class WinFspMounter implements VolumeMounter {
     }
 
     private static final class Mounted implements MountedVolume {
-        private final Mount mount;
+        private final Fuse fuse;
+        private final FuseNioAdapter adapter;
         private final Path mountPoint;
         private boolean unmounted;
 
-        Mounted(Mount mount, Path mountPoint) {
-            this.mount = mount;
+        Mounted(Fuse fuse, FuseNioAdapter adapter, Path mountPoint) {
+            this.fuse = fuse;
+            this.adapter = adapter;
             this.mountPoint = mountPoint;
         }
 
@@ -136,12 +161,10 @@ final class WinFspMounter implements VolumeMounter {
             if (unmounted) {
                 return;
             }
-            try {
-                mount.unmount();
-                finish();
-            } catch (UnmountFailedException e) {
-                throw new MountException("Filer på disken er i bruk. Lukk dei og prøv igjen.", e);
+            if (adapter.isInUse()) {
+                throw new MountException("Filer på disken er i bruk. Lukk dei og prøv igjen.");
             }
+            unmountForced();
         }
 
         @Override
@@ -150,19 +173,11 @@ final class WinFspMounter implements VolumeMounter {
                 return;
             }
             try {
-                mount.unmountForced();
-                finish();
-            } catch (UnmountFailedException e) {
-                throw new MountException("Kunne ikkje kopla frå disken: " + e.getMessage(), e);
-            }
-        }
-
-        private void finish() throws UnmountFailedException {
-            unmounted = true;
-            try {
-                mount.close();
-            } catch (IOException e) {
-                throw new UnmountFailedException(e);
+                fuse.close();
+                unmounted = true;
+                adapter.close();
+            } catch (TimeoutException | IOException e) {
+                throw new MountException("Kunne ikkje kopla frå disken heilt: " + e.getClass().getSimpleName(), e);
             }
         }
 

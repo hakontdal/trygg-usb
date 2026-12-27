@@ -45,13 +45,7 @@ jobs:
           $p = Start-Process msiexec -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart' -Wait -PassThru
           if ($p.ExitCode -notin 0, 3010) { throw "msiexec gav $($p.ExitCode)" }
 
-      - name: Kartlegg byte av fil gjennom WinFsp
-        # Mellombels kartlegging av ein feil i ReplaceFileTest. Den vanlege testkøyringa under er framleis eit krav.
-        continue-on-error: true
-        run: mvn -pl windows -am test -Dtest=ReplaceFileTest -Dsurefire.failIfNoSpecifiedTests=false
-
       - name: Bygg og test Java
-        if: ${{ !cancelled() }}
         # Mac-modulen blir testa på Mac. Vindauget treng han berre for å kompilera.
         run: mvn -fae verify '-Dtest=!no.tryggusb.mac.**' -Dsurefire.failIfNoSpecifiedTests=false
 

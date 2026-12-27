@@ -49,24 +49,19 @@ class ReplaceFileTest {
         assumeTrue(mounter.isAvailable(), mounter.unavailableReason());
     }
 
-    @ParameterizedTest(name = "{0}, crypto={1}, readFirst={2}, wait={3} ms, how={4}, flags={5}")
+    @ParameterizedTest(name = "{0}, crypto={1}, readFirst={2}, wait={3} ms, how={4}")
     @CsvSource({
-            "a, false, true, 0, replace, ''",
-            "b, false, false, 0, replace, ''",
-            "c, false, true, 3000, replace, ''",
-            "d, false, true, 0, atomic, ''",
-            "e, false, true, 0, delete, ''",
-            "f, false, true, 0, replace, -oFileInfoTimeout=0",
-            "g, false, true, 0, replace, -oFlushAndPurgeOnCleanup=1",
-            "h, false, true, 0, replace, -odirect_io",
-            "i, true, true, 0, replace, ''",
-            "j, true, true, 0, atomic, ''",
-            "k, true, true, 0, replace, -oFileInfoTimeout=0",
-            "l, false, true, 0, dotnet, ''",
-            "m, true, true, 0, overwrite, ''",
+            "a, false, true, 0, replace",
+            "b, false, false, 0, replace",
+            "c, false, true, 3000, replace",
+            "d, false, true, 0, atomic",
+            "e, false, true, 0, delete",
+            "i, true, true, 0, replace",
+            "j, true, true, 0, atomic",
+            "l, false, true, 0, dotnet",
+            "m, true, true, 0, overwrite",
     })
-    void newContentAfterReplace(String id, boolean crypto, boolean readFirst, long wait, String how, String flags) throws Exception {
-        System.setProperty(WinFspMounter.FLAGS_PROPERTY, flags);
+    void newContentAfterReplace(String id, boolean crypto, boolean readFirst, long wait, String how) throws Exception {
         Path backing = Files.createDirectory(temp.resolve("lager"));
         try (var vault = crypto ? open(backing) : null) {
             Path root = crypto ? vault.getPath("/") : backing;
@@ -88,7 +83,7 @@ class ReplaceFileTest {
                         Files.write(source, fresh);
                         // ReplaceFileW, slik Office gjer det.
                         Process process = new ProcessBuilder("powershell", "-NoProfile", "-Command",
-                                "[IO.File]::Replace('" + source + "','" + target + "',$null)").inheritIO().start();
+                                "[IO.File]::Replace('" + source + "','" + target + "',[NullString]::Value)").inheritIO().start();
                         process.waitFor(60, TimeUnit.SECONDS);
                         assertEquals(0, process.exitValue());
                     }
@@ -105,6 +100,13 @@ class ReplaceFileTest {
                         Files.write(source, fresh);
                         Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
                     }
+                }
+                if (Files.exists(source)) {
+                    problems.add("den nye fila ligg att under det gamle namnet");
+                }
+                Path other = Files.writeString(source, "noko anna");
+                if (Files.isSameFile(other, target) || !Files.isSameFile(target, target)) {
+                    problems.add("filindeksane er feil");
                 }
                 Thread.sleep(wait);
                 check(problems, "under, rett etter", fresh, root.resolve("stor.bin"));
@@ -130,8 +132,6 @@ class ReplaceFileTest {
             check(problems, "under, etter fråkopling", "nytt innhald".getBytes(StandardCharsets.UTF_8), root.resolve("stor.bin"));
             print("RESULTAT " + id + " " + (problems.isEmpty() ? "OK" : problems));
             assertEquals(List.of(), problems);
-        } finally {
-            System.clearProperty(WinFspMounter.FLAGS_PROPERTY);
         }
     }
 
